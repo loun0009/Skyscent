@@ -1,7 +1,7 @@
 import {createContext, useContext, useState,useEffect, useCallback, ReactNode} from "react";
 import {getHistory, addToHistory,deleteHistoryEntry, clearHistory} from "../services/historyService";
 import { HistoryEntry } from "../types";
-import { Alert } from "react-native/Libraries/Alert/Alert";
+import { Alert } from "react-native";
 
 interface HistoryContextType {
   history: HistoryEntry[];

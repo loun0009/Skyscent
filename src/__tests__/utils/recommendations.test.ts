@@ -111,7 +111,7 @@ describe("Recommandations quotidiennes", () => {
 
   it("isole le stockage et filtre l’historique Supabase par utilisateur", async () => {
     const gte = jest.fn(async () => ({ data: [], error: null }));
-    const eq = jest.fn(() => ({ gte }));
+    const eq = jest.fn((_column: string, _value: string) => ({ gte }));
     const select = jest.fn(() => ({ eq }));
     (supabase.from as unknown as jest.Mock).mockReturnValue({ select });
     await getDailyRecommendations(hot, [light], { ...prefs, userId: "alice" });

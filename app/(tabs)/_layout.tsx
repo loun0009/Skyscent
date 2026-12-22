@@ -24,7 +24,7 @@ export default function TabsLayout() {
         tabBarActiveTintColor: colors.goldText,
         tabBarInactiveTintColor: colors.textMuted,
         tabBarLabelStyle: { fontSize: 11, fontWeight: "600", letterSpacing: 0.1 },
-        tabBarIcon: ({ focused, color, size }) => <Ionicons name={focused ? pair[1] : pair[0]} color={color} size={Math.min(size, 24)} />,
+        tabBarIcon: ({ focused, size }) => <Ionicons name={focused ? pair[1] : pair[0]} color={focused ? colors.goldText : colors.textMuted} size={Math.min(size, 24)} />,
       };
     }}>
       <Tabs.Screen name="index" options={{ title: "Accueil" }} />

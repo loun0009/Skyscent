@@ -953,7 +953,7 @@ const makeStyles = (colors: ReturnType<typeof useAppTheme>) =>
       height: 100,
     },
     collectionCheckOverlay: {
-      ...StyleSheet.absoluteFillObject,
+      position: "absolute", top: 0, right: 0, bottom: 0, left: 0,
       backgroundColor: colors.gold30,
       justifyContent: "center",
       alignItems: "center",

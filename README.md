@@ -84,11 +84,19 @@ skyscent/
 
 ---
 
+## 📲 Compatibilité Expo
+
+SkyScent utilise Expo SDK 58 (React Native 0.88 / React 19.3) pour fonctionner avec Expo Go SDK 58 sur iPhone.
+
+Après un changement de SDK, installer les dépendances verrouillées avec `npm ci`, puis redémarrer Metro avec `npx expo start -c`. Une nouvelle version native doit être construite avant toute publication EAS.
+
+---
+
 ## 🚀 Installation
 
 ### Prérequis
 
-- Node.js 18+
+- Node.js 22.13+ (ou 24 LTS recommandé)
 - Expo CLI
 - Compte Supabase
 - Clé API OpenWeatherMap
