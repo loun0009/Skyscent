@@ -1,60 +1,36 @@
 import { Tabs } from "expo-router";
-import { Text } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { useAppTheme } from "../../src/theme";
+
+const icons = {
+  index: ["home-outline", "home"],
+  catalog: ["library-outline", "library"],
+  map: ["map-outline", "map"],
+  profile: ["person-outline", "person"],
+} as const;
 
 export default function TabsLayout() {
   const colors = useAppTheme();
   return (
-    <Tabs
-      screenOptions={{
+    <Tabs screenOptions={({ route }) => {
+      const pair = icons[route.name as keyof typeof icons] ?? icons.index;
+      return {
         headerShown: false,
         tabBarStyle: {
           backgroundColor: colors.surface,
-          borderTopColor: colors.gold15,
-          height: 60,
-          paddingBottom: 8,
+          borderTopColor: colors.cardBorder,
+          paddingTop: 6,
         },
-        tabBarActiveTintColor: colors.gold,
+        tabBarActiveTintColor: colors.goldText,
         tabBarInactiveTintColor: colors.textMuted,
-        tabBarLabelStyle: { fontSize: 12, fontWeight: "600" },
-      }}
-    >
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: "Accueil",
-          tabBarIcon: ({ color }) => (
-            <Text style={{ fontSize: 20, color }}>🏠</Text>
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="catalog"
-        options={{
-          title: "Catalogue",
-          tabBarIcon: ({ color }) => (
-            <Text style={{ fontSize: 20, color }}>🌸</Text>
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="map"
-        options={{
-          title: "Carte",
-          tabBarIcon: ({ color }) => (
-            <Text style={{ fontSize: 20, color }}>🗺️</Text>
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="profile"
-        options={{
-          title: "Profil",
-          tabBarIcon: ({ color }) => (
-            <Text style={{ fontSize: 20, color }}>👤</Text>
-          ),
-        }}
-      />
+        tabBarLabelStyle: { fontSize: 11, fontWeight: "600", letterSpacing: 0.1 },
+        tabBarIcon: ({ focused, color, size }) => <Ionicons name={focused ? pair[1] : pair[0]} color={color} size={Math.min(size, 24)} />,
+      };
+    }}>
+      <Tabs.Screen name="index" options={{ title: "Accueil" }} />
+      <Tabs.Screen name="catalog" options={{ title: "Catalogue" }} />
+      <Tabs.Screen name="map" options={{ title: "Carte" }} />
+      <Tabs.Screen name="profile" options={{ title: "Profil" }} />
     </Tabs>
   );
 }

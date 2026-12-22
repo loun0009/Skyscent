@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { View, Text, Image, ScrollView, StyleSheet, TouchableOpacity, ActivityIndicator, Animated, TextInput, KeyboardAvoidingView, Platform } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
+import { View, Text, ScrollView, StyleSheet, TouchableOpacity, ActivityIndicator, Animated, TextInput, KeyboardAvoidingView, Platform } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { BottleImage } from "../../src/components/BottleImage";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { fetchPerfumeById } from "../../src/services/perfumesApi";
 import { Perfume } from "../../src/types";
@@ -54,8 +56,8 @@ export default function PerfumeDetailScreen() {
 
   const handleWorn = async () => {
     if (!perfume || alreadyWornToday) return;
-    await addEntry(perfume.id, weather?.temperature ?? null, weather?.condition ?? null, weather?.city ?? null);
-    setJustAdded(true);
+    const saved = await addEntry(perfume.id, weather?.temperature ?? null, weather?.condition ?? null, weather?.city ?? null);
+    setJustAdded(saved);
   };
 
   useEffect(() => {
@@ -115,50 +117,35 @@ export default function PerfumeDetailScreen() {
   const weatherScoreColor = isCompatible ? colors.success : colors.textMuted;
 
   return (
-    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
+    <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
+      <ScrollView style={styles.container} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 24 }}>
+        <View style={styles.detailNav}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Retour" style={styles.backButton} onPress={() => router.back()}>
+            <Ionicons name="arrow-back-outline" size={23} color={colors.goldText} />
+          </TouchableOpacity>
+          <Text style={styles.detailEyebrow}>LA FICHE PARFUM</Text>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={favorite ? "Retirer des favoris" : "Ajouter aux favoris"}
+            accessibilityState={{ selected: favorite }} style={styles.favoriteButton} onPress={() => toggle(perfume.id)}>
+            <Ionicons name={favorite ? "heart" : "heart-outline"} size={23} color={colors.goldText} />
+          </TouchableOpacity>
+        </View>
 
-      {/* Image plein écran avec dégradé */}
-      <View style={styles.imageContainer}>
-        <Image
-          source={{ uri: perfume.image_url || "" }}
-          style={styles.image}
-          resizeMode="contain"
-        />
-        <LinearGradient
-          colors={["transparent", colors.overlayDark, colors.background]}
-          style={styles.gradient}
-        />
-
-        {/* Bouton retour */}
-        <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
-          <Text style={styles.backText}>←</Text>
-        </TouchableOpacity>
-
-        {/* Bouton favori */}
-        <TouchableOpacity
-          style={[styles.favoriteButton, favorite && styles.favoriteButtonActive]}
-          onPress={() => toggle(perfume.id)}
-        >
-          <Text style={styles.favoriteText}>{favorite ? "❤️" : "🤍"}</Text>
-          <Text style={[styles.favoriteLabel, favorite && styles.favoriteLabelActive]}>
-            {favorite ? "Favori" : "Ajouter"}
-          </Text>
-        </TouchableOpacity>
-
-        {/* Nom sur l'image */}
+        <View style={styles.imageContainer}>
+          <BottleImage uri={perfume.image_url} label={perfume.name} style={styles.image} />
+        </View>
         <View style={styles.imageOverlayContent}>
           <Text style={styles.brand}>{perfume.brand}</Text>
           <Text style={styles.name}>{perfume.name}</Text>
         </View>
-      </View>
 
         {/* Bouton collection */}
         <TouchableOpacity
           style={[styles.collectionButton, inCollection && styles.collectionButtonActive]}
           onPress={() => toggleCollection(perfume.id)}
         >
+          <Ionicons name={inCollection ? "checkmark-circle-outline" : "add-outline"} size={18} color={colors.goldText} />
           <Text style={styles.collectionButtonText}>
-            {inCollection ? "💎 Dans ma collection" : "➕ Ajouter à ma collection"}
+            {inCollection ? "Dans ma collection" : "Ajouter à ma collection"}
           </Text>
         </TouchableOpacity>
 
@@ -171,10 +158,8 @@ export default function PerfumeDetailScreen() {
         {/* Score météo du jour */}
         {weather && (
           <View style={[styles.weatherBadge, { borderColor: isCompatible ? colors.success : colors.textMuted }]}>
-            <Text style={styles.weatherBadgeEmoji}>
-              {isCompatible ? "✅" : "⚠️"}
-            </Text>
-            <View>
+            <Ionicons name={isCompatible ? "partly-sunny-outline" : "information-circle-outline"} size={25} color={weatherScoreColor} />
+            <View style={{ flex: 1 }}>
               <Text style={[styles.weatherBadgeTitle, { color: weatherScoreColor }]}>
                 {weatherScore}
               </Text>
@@ -398,7 +383,8 @@ export default function PerfumeDetailScreen() {
         </TouchableOpacity>
 
       </Animated.View>
-    </ScrollView>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
@@ -415,84 +401,16 @@ const makeStyles = (colors: AppTheme) => StyleSheet.create({
     backgroundColor: colors.background 
   },
 
-  // Image
-  imageContainer: { 
-    height: 380, 
-    position: "relative", 
-    backgroundColor: colors.surfaceLight 
-  },
-  image: { 
-    width: "100%", 
-    height: 380,
-    resizeMode: "contain",
-  },
-  gradient: { 
-    ...StyleSheet.absoluteFillObject, 
-    top: "40%" 
-  },
-  backButton: { 
-    position: "absolute", 
-    top: 52, 
-    left: 20,
-    width: 38, 
-    height: 38, 
-    borderRadius: 19,
-    backgroundColor: colors.background,
-    justifyContent: "center", 
-    alignItems: "center",
-    borderWidth: 1, 
-    borderColor: colors.gold30,
-  },
-  backText: { 
-    fontSize: 18, 
-    color: colors.gold 
-  },
-  favoriteButton: {
-    position: "absolute", 
-    top: 52, 
-    right: 20,
-    flexDirection: "row", 
-    alignItems: "center", 
-    gap: 6,
-    backgroundColor: colors.background,
-    paddingHorizontal: 14, 
-    paddingVertical: 8,
-    borderRadius: 20,
-    borderWidth: 1, 
-    borderColor: colors.gold,
-  },
-  favoriteButtonActive: {
-    backgroundColor: colors.background,
-    borderColor: colors.gold,
-  },
-  favoriteText: { 
-    fontSize: 16 
-  },
-  favoriteLabel: { 
-    fontSize: 12, 
-    color: colors.textSecondary, 
-    fontWeight: "600" 
-  },
-  favoriteLabelActive: { 
-    color: colors.gold 
-  },
-  imageOverlayContent: {
-    position: "absolute", 
-    bottom: 20, 
-    left: 20, 
-    right: 20,
-  },
-  brand: { 
-    fontSize: 14, 
-    color: colors.text, 
-    fontWeight: "600", 
-    marginBottom: 4 
-  },
-  name: { 
-    fontSize: 30, 
-    fontWeight: "bold", 
-    color: colors.text 
-  },
+  // Photo on its own neutral surface; title no longer overlays the bottle.
+  detailNav: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 20, paddingTop: 8, paddingBottom: 14 },
+  detailEyebrow: { fontSize: 10, color: colors.goldText, letterSpacing: 2, fontWeight: "700" },
+  imageContainer: { height: 266, marginHorizontal: 20, borderRadius: 25, backgroundColor: colors.white, alignItems: "center", justifyContent: "center", overflow: "hidden" },
+  image: { width: "88%", height: "88%" },
+  backButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.surface, justifyContent: "center", alignItems: "center", borderWidth: 1, borderColor: colors.cardBorder },
+  favoriteButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.surface, justifyContent: "center", alignItems: "center", borderWidth: 1, borderColor: colors.cardBorder },
+  imageOverlayContent: { paddingHorizontal: 20, paddingVertical: 19, gap: 4 },
+  brand: { fontSize: 11, color: colors.goldText, fontWeight: "700", letterSpacing: 1.5, textTransform: "uppercase" },
+  name: { fontSize: 32, lineHeight: 40, fontFamily: Platform.select({ ios: "Georgia", android: "serif", default: "serif" }), fontWeight: "400", color: colors.text },
 
   // Contenu
   content: { 
@@ -851,6 +769,9 @@ const makeStyles = (colors: AppTheme) => StyleSheet.create({
     paddingVertical: 16,
   },
   collectionButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 7,
     alignSelf: "center",
     paddingHorizontal: 16,
     paddingVertical: 8,

@@ -16,6 +16,7 @@ export const darkTheme = {
 
   // Or / Accent
   gold: '#c9a84c',
+  goldText: '#d9bd78',
   gold05: '#C9A84C0D',
   gold10: '#C9A84C1A',
   gold15: '#C9A84C26',
@@ -88,6 +89,7 @@ export const lightTheme = {
 
   // Or / Accent
   gold: '#b8903a',
+  goldText: '#88651f',
   gold05: '#B8903A0D',
   gold10: '#B8903A1A',
   gold15: '#B8903A26',

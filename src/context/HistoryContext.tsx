@@ -11,7 +11,7 @@ interface HistoryContextType {
     temperature: number | null,
     weatherCondition: string | null,
     city: string | null
-  ) => Promise<void>;
+  ) => Promise<boolean>;
   removeEntry: (id: number) => Promise<void>;
   clearAll: () => Promise<void>;
   refresh: () => Promise<void>;
@@ -43,10 +43,11 @@ export const HistoryProvider = ({ children }: { children: ReactNode }) => {
   ) => {
     if (checkWornToday(perfumeId)) {
       Alert.alert("Déjà porté", "Vous avez déjà porté ce parfum aujourd'hui.");
-      return;
+      return false;
     }
-    await addToHistory(perfumeId, temperature, weatherCondition, city);
-    await refresh(); // mise à jour partagée immédiate
+    const saved = await addToHistory(perfumeId, temperature, weatherCondition, city);
+    if (saved) await refresh();
+    return saved;
   };
 
   const removeEntry = async (id: number) => {
