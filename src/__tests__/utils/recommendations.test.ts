@@ -37,6 +37,36 @@ describe("Scoring et classement", () => {
     expect(unmatched.reasons).not.toContain("Conditions météo adaptées");
   });
 
+  it.each(["Drizzle", "Thunderstorm"])("associe %s aux conditions pluvieuses", condition => {
+    const rainy = { ...light, weather_conditions: ["rain"] };
+    const reference = getWeatherCompatibility({ ...hot, condition: "Rain" }, rainy);
+    const aliased = getWeatherCompatibility({ ...hot, condition }, rainy);
+    expect(aliased.score).toBe(reference.score);
+    expect(aliased.reasons).toContain("Conditions météo adaptées");
+  });
+
+  it("associe le brouillard à la brume sans assimiler la poussière à la pluie", () => {
+    const misty = { ...light, weather_conditions: ["mist"] };
+    expect(getWeatherCompatibility({ ...hot, condition: "Fog" }, misty).score)
+      .toBe(getWeatherCompatibility({ ...hot, condition: "Mist" }, misty).score);
+    const rainy = { ...light, weather_conditions: ["rain"] };
+    expect(getWeatherCompatibility({ ...hot, condition: "Dust" }, rainy).reasons)
+      .not.toContain("Conditions météo adaptées");
+  });
+
+  it("est transparent à la limite de la plage de température et exclut au-delà", () => {
+    const extreme = { ...hot, temperature: 39, feelsLike: 41, humidity: 40 };
+    const near = getWeatherCompatibility(extreme, { ...light, weather_conditions: ["clear"] });
+    const outside = getWeatherCompatibility({ ...extreme, temperature: 41 }, light);
+    expect(near.eligible).toBe(true);
+    expect(near.reasons).toContain("39 °C, en dehors de la plage idéale");
+    expect(outside.eligible).toBe(false);
+  });
+
+  it.each(["work", "sport"] as const)("favorise un parfum discret par chaleur humide (%s)", occasion => {
+    expect(rank(hot, [intense, light], { ...prefs, occasion })[0].id).toBe(light.id);
+  });
+
   it("privilégie une intensité légère quand il fait chaud et humide", () => {
     const results = rank(hot, [intense, light]);
     expect(results.map(x => x.id)).toEqual([1, 2]);

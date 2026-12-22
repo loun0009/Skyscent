@@ -13,14 +13,10 @@
       "backgroundColor": "#6b4eff"
     },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.loun0009.skyscent"
     },
     "android": {
-      "config": {
-        "googleMaps": {
-          "apiKey": "EXPO_PUBLIC_GOOGLE_PLACES_API_KEY"
-        }
-      },
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptative_logo.png",
         "backgroundColor": "#6b4eff"
@@ -28,7 +24,8 @@
       "permissions": [
         "RECEIVE_BOOT_COMPLETED"
       ],
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.loun0009.skyscent"
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -39,8 +36,19 @@
       [
         "expo-notifications",
         {
-          "icon": "./assets/icon.png",
           "color": "#6b4eff"
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "SkyScent utilise votre position pour la météo et les parfumeries à proximité.",
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false,
+          "motionUsagePermission": false,
+          "locationFullAccuracyPermission": false,
+          "isIosBackgroundLocationEnabled": false,
+          "isAndroidBackgroundLocationEnabled": false
         }
       ]
     ],

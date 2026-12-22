@@ -36,6 +36,15 @@ const thermalSeason = (temp: number): Season => {
 
 const normalize = (value: string) => value.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
+// OpenWeather groups drizzle and thunderstorms under rainy conditions for our
+// editorial catalogue; fog shares the mist category. Unknown conditions stay distinct.
+const weatherFamily = (value: string): string => {
+  const key = normalize(value);
+  if (key === "drizzle" || key === "thunderstorm") return "rain";
+  if (key === "fog") return "mist";
+  return key;
+};
+
 export function getWeatherCompatibility(weather: WeatherData, perfume: Perfume): WeatherCompatibility {
   const temperature = weather.temperature;
   if (![temperature, perfume.temp_min, perfume.temp_max].every(Number.isFinite) || perfume.temp_min > perfume.temp_max) {
@@ -47,7 +56,7 @@ export function getWeatherCompatibility(weather: WeatherData, perfume: Perfume):
   const reasons = [gap === 0
     ? `${temperature} °C, dans la plage idéale`
     : `${temperature} °C, en dehors de la plage idéale`];
-  if (perfume.weather_conditions?.some((condition) => normalize(condition) === normalize(weather.condition))) {
+  if (perfume.weather_conditions?.some((condition) => weatherFamily(condition) === weatherFamily(weather.condition))) {
     score += 15;
     reasons.push("Conditions météo adaptées");
   }
