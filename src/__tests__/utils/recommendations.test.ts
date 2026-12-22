@@ -15,12 +15,12 @@ jest.mock("../../services/supabaseClient", () => ({
 const base: Perfume = {
   id: 1, name: "Citrus", brand: "Test", description: "",
   notes: ["bergamote"], intensity: "légère", gender: "mixte",
-  season: ["summer"], temp_min: 18, temp_max: 35, weatherConditions: ["clear"], image_url: null,
+  season: ["summer"], temp_min: 18, temp_max: 35, weather_conditions: ["clear"], image_url: null,
 };
 const light = base;
 const intense: Perfume = { ...base, id: 2, name: "Amber", notes: ["ambre"], intensity: "intense" };
 const citrus2: Perfume = { ...base, id: 3, name: "Neroli" };
-const winter: Perfume = { ...base, id: 4, name: "Hiver", temp_min: 0, temp_max: 12, season: ["winter", "autumn"], weatherConditions: ["rain"], intensity: "intense" };
+const winter: Perfume = { ...base, id: 4, name: "Hiver", temp_min: 0, temp_max: 12, season: ["winter", "autumn"], weather_conditions: ["rain"], intensity: "intense" };
 const hot: WeatherData = { temperature: 28, feelsLike: 30, humidity: 80, condition: "Clear", city: "Paris", description: "Soleil", icon: "" };
 const cold = { ...hot, temperature: 8, feelsLike: 6, condition: "Rain" };
 const prefs: UserPreferences = { gender: null, preferredIntensity: null, preferredSeason: null, collectionIds: [] };
@@ -29,6 +29,14 @@ const rank = (weather: WeatherData, perfumes: Perfume[], preferences = prefs, wo
   rankRecommendations(weather, perfumes, preferences, worn, shown, "2026-06-01");
 
 describe("Scoring et classement", () => {
+  it("applique les 15 points météo avec la colonne Supabase weather_conditions", () => {
+    const matched = getWeatherCompatibility(hot, light);
+    const unmatched = getWeatherCompatibility({ ...hot, condition: "Rain" }, light);
+    expect(matched.score - unmatched.score).toBe(15);
+    expect(matched.reasons).toContain("Conditions météo adaptées");
+    expect(unmatched.reasons).not.toContain("Conditions météo adaptées");
+  });
+
   it("privilégie une intensité légère quand il fait chaud et humide", () => {
     const results = rank(hot, [intense, light]);
     expect(results.map(x => x.id)).toEqual([1, 2]);

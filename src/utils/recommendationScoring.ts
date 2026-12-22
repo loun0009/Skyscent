@@ -47,7 +47,7 @@ export function getWeatherCompatibility(weather: WeatherData, perfume: Perfume):
   const reasons = [gap === 0
     ? `${temperature} °C, dans la plage idéale`
     : `${temperature} °C, en dehors de la plage idéale`];
-  if (perfume.weatherConditions?.some((condition) => normalize(condition) === normalize(weather.condition))) {
+  if (perfume.weather_conditions?.some((condition) => normalize(condition) === normalize(weather.condition))) {
     score += 15;
     reasons.push("Conditions météo adaptées");
   }

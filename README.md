@@ -138,6 +138,16 @@ npx expo start
 
 ---
 
+## 🛡️ Intégrité et sécurité de la base
+
+La migration `supabase/migrations/20261222142507_skyscent_integrity_security_indexes.sql` a été appliquée au projet Supabase existant. Elle renforce les contraintes, ajoute les index nécessaires, limite les droits des clients et optimise les politiques RLS sans supprimer les données.
+
+Cette migration est incrémentale : elle suppose que les six tables du schéma initial existent déjà. Ne pas la rejouer manuellement sur un projet où elle est enregistrée dans l'historique.
+
+Le type `Perfume` utilise le nom PostgreSQL `weather_conditions` (snake_case) : les lignes renvoyées par Supabase peuvent ainsi être exploitées directement par le moteur de recommandation.
+
+---
+
 ## 🔐 Variables d'environnement
 
 Copie `.env.example` en `.env` et renseigne tes clés. Ne commite jamais le fichier `.env`.

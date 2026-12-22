@@ -50,7 +50,7 @@ export const addManyToCollection = async (perfumeIds: number[]): Promise<boolean
 
   const { error } = await supabase
     .from("collection")
-    .upsert(rows, { onConflict: "user_id,perfume_id" });
+    .upsert(rows, { onConflict: "user_id,perfume_id", ignoreDuplicates: true });
 
   return !error;
 };
