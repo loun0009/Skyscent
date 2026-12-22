@@ -162,16 +162,24 @@ const makeStyles = (colors: AppTheme) =>
       borderWidth: 1.5,
     },
     imageContainer: {
-      width: 120,
-      height: 120,
+      // La hauteur de la carte dépend maintenant des explications de recommandation.
+      // Centrer le visuel sur l'axe vertical, sans étirer ni recadrer le flacon.
+      width: 112,
+      height: 112,
+      flexShrink: 0,
+      alignSelf: "center",
+      marginLeft: 8,
+      marginVertical: 8,
+      borderRadius: 12,
+      overflow: "hidden",
       backgroundColor: colors.white,
       justifyContent: "center",
       alignItems: "center",
       position: "relative",
     },
     image: {
-      width: 110,
-      height: 110,
+      width: 104,
+      height: 104,
       resizeMode: "contain",
     },
     // Badge 💎 en haut à gauche de l'image
