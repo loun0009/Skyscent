@@ -8,6 +8,7 @@ import { useAppTheme } from "../../src/theme";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { BottleImage } from "../../src/components/BottleImage";
+import { matchesCatalogSearch } from "../../src/utils/catalogSearch";
 
 type SortOption = "name" | "brand" | "intensity";
 type GenderFilter = "tous" | "masculin" | "féminin" | "mixte";
@@ -150,12 +151,7 @@ export default function CatalogScreen() {
     let result = [...perfumes];
 
     if (search.trim()) {
-      const q = search.toLowerCase();
-      result = result.filter(
-        (p) =>
-          p.name.toLowerCase().includes(q) ||
-          p.brand.toLowerCase().includes(q)
-      );
+      result = result.filter(p => matchesCatalogSearch(p, search));
     }
 
     if (gender !== "tous") result = result.filter((p) => p.gender === gender);

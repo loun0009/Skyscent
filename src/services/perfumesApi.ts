@@ -1,17 +1,35 @@
 import { supabase } from "./supabaseClient";
 import { Perfume } from "../types";
 
-export const fetchPerfumes = async (): Promise<Perfume[]> => {
-  const { data, error } = await supabase
-    .from("perfumes")
-    .select("*")
-    .order("name", { ascending: true });
-  if (error) {
-    console.error("Erreur complète :", JSON.stringify(error));
-    throw new Error(error.message);
-  }
+const CATALOG_PAGE_SIZE = 1000;
 
-  return data as Perfume[];
+export const fetchPerfumes = async (): Promise<Perfume[]> => {
+  // Supabase's Data API may cap the returned rows. Read all pages while keeping
+  // the existing catalogue/recommendations API stable and deterministic.
+  const perfumes: Perfume[] = [];
+  let expected: number | null = null;
+  do {
+    const offset = perfumes.length;
+    const { data, error, count } = await supabase
+      .from("perfumes")
+      .select("*", { count: "exact" })
+      .order("name", { ascending: true })
+      .order("id", { ascending: true })
+      .range(offset, offset + CATALOG_PAGE_SIZE - 1);
+    if (error) {
+      console.error("Erreur complète :", JSON.stringify(error));
+      throw new Error(error.message);
+    }
+    if (expected === null) expected = count;
+    const page = (data ?? []) as Perfume[];
+    if (!page.length) {
+      if (expected !== null && offset < expected) throw new Error("Catalogue incomplet");
+      break;
+    }
+    perfumes.push(...page);
+    if (expected === null && page.length < CATALOG_PAGE_SIZE) break;
+  } while (expected === null || perfumes.length < expected);
+  return perfumes;
 };
 
 export const fetchPerfumeById = async (id: number): Promise<Perfume | null> => {

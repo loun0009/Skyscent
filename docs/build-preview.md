@@ -32,7 +32,7 @@ La build `preview` contient le code JS et ne nécessite ni Expo Go ni Metro. Ins
 
 ## Recette sur téléphone
 - Ouvrir sans serveur Metro; vérifier connexion et réouverture de la session.
-- Catalogue 500 références, météo et refus de localisation, modes clair/sombre.
+- Catalogue 607 références, météo et refus de localisation, modes clair/sombre.
 - Ajouter/retirer un favori et un parfum de collection, enregistrer un port, consulter l'historique.
 - Tester carte/points d'intérêt, erreurs de réseau et notification locale planifiée.
 

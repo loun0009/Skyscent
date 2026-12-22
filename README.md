@@ -13,7 +13,7 @@ SkyScent analyse les conditions climatiques de ta ville pour te suggérer les pa
 ## ✨ Fonctionnalités
 
 - **🌤️ Recommandations météo** — Suggestions personnalisées selon la température, l'humidité et la condition du jour
-- **🌸 Catalogue** — 400+ parfums avec notes olfactives, intensité, saisons idéales et températures recommandées
+- **🌸 Catalogue** — 607 parfums et 87 marques avec notes olfactives, intensité, saisons idéales et températures recommandées
 - **❤️ Favoris** — Sauvegarde tes parfums préférés
 - **💎 Collection** — Gère les parfums que tu possèdes déjà
 - **📖 Historique** — Retrouve tous les parfums que tu as portés avec la météo du jour
@@ -137,7 +137,7 @@ npx expo start
 
 | Table | Description |
 |---|---|
-| `perfumes` | Catalogue des parfums (400+ entrées) |
+| `perfumes` | Catalogue des parfums (607 entrées, 87 marques) |
 | `profiles` | Profil utilisateur et préférences |
 | `favorites` | Parfums favoris par utilisateur |
 | `perfume_history` | Historique de port avec météo |
