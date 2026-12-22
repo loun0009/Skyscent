@@ -73,14 +73,16 @@ export default function MapScreen() {
       {/* Carte */}
       <MapView
         style={styles.map}
-        provider={PROVIDER_GOOGLE}
+        // Expo Go sur iOS utilise Apple Maps, sans SDK Google embarqué.
+        provider={Platform.OS === "android" ? PROVIDER_GOOGLE : undefined}
         initialRegion={{
           latitude: userLocation.latitude,
           longitude: userLocation.longitude,
           latitudeDelta: 0.05,
           longitudeDelta: 0.05,
         }}
-        customMapStyle={mapStyle}
+        customMapStyle={Platform.OS === "android" ? mapStyle : undefined}
+        userInterfaceStyle={isDark ? "dark" : "light"}
       >
         {/* Position utilisateur */}
         <Marker
@@ -244,7 +246,11 @@ const makeStyles = (colors: ReturnType<typeof useAppTheme>) =>
       padding: 24,
     },
     map: {
-      flex: 1,
+      position: "absolute",
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
     },
     loadingText: {
       color: colors.textSecondary,
