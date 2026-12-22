@@ -1,10 +1,14 @@
 import { supabase } from "./supabaseClient";
+import { getCurrentUserId } from "./currentSession";
 import { Perfume } from "../types";
 
 export const getCollection = async (): Promise<Perfume[]> => {
+  const userId = await getCurrentUserId();
+  if (!userId) return [];
   const { data, error } = await supabase
     .from("collection")
     .select(`perfume:perfumes(*)`)
+    .eq("user_id", userId)
     .order("created_at", { ascending: false });
 
   if (error) {

@@ -1,7 +1,6 @@
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform, ActivityIndicator } from "react-native";
 import { useState } from "react";
 import { useAuth } from "../src/context/AuthContext";
-import { useRouter } from "expo-router";
 import { useAppTheme } from "../src/theme";
 
 export default function AuthScreen() {
@@ -11,7 +10,6 @@ export default function AuthScreen() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [emailSent, setEmailSent] = useState(false);
-  const router = useRouter();
 
   const colors = useAppTheme();
   const styles = makeStyles(colors);
@@ -26,8 +24,8 @@ export default function AuthScreen() {
       return;
     }
     if (isLogin) {
-      const success = await signIn(email, password);
-      if (success) router.replace("/(tabs)");
+      await signIn(email, password);
+      // AuthGuard navigates once the authenticated profile is ready.
     } else {
       const success = await signUp(email, password);
       if (success) setEmailSent(true);
