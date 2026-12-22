@@ -7,6 +7,7 @@ import { Perfume } from "../../src/types";
 import { AppTheme, useAppTheme } from "../../src/theme";
 import { useHistory } from "../../src/context/HistoryContext";
 import { useWeather } from "../../src/hooks/useWeather";
+import { getWeatherCompatibility } from "../../src/utils/recommendationScoring";
 import { useFavorites } from "../../src/context/FavoritesContext";
 import { useReviews } from "../../src/context/ReviewsContext";
 import { StarRating } from "../../src/components/starRating";
@@ -108,10 +109,9 @@ export default function PerfumeDetailScreen() {
 
   const favorite = isFavorite(perfume.id);
   const intensity = INTENSITY_CONFIG[perfume.intensity];
-  const isCompatible = weather
-    ? weather.temperature >= perfume.temp_min && weather.temperature <= perfume.temp_max
-    : false;
-  const weatherScore = !weather ? null : isCompatible ? "Parfait aujourd'hui" : "Peu adapté aujourd'hui";
+  const compatibility = weather ? getWeatherCompatibility(weather, perfume) : null;
+  const isCompatible = Boolean(compatibility?.eligible);
+  const weatherScore = compatibility ? `Compatibilité météo : ${compatibility.score}/100` : null;
   const weatherScoreColor = isCompatible ? colors.success : colors.textMuted;
 
   return (
@@ -181,6 +181,7 @@ export default function PerfumeDetailScreen() {
               <Text style={styles.weatherBadgeDesc}>
                 {weather.city} · {weather.temperature}°C · {weather.description}
               </Text>
+              <Text style={styles.weatherBadgeDesc}>{compatibility?.reasons.join(" · ")}</Text>
             </View>
           </View>
         )}

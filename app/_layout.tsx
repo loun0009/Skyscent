@@ -47,19 +47,27 @@ function AppNavigator() {
   );
 }
 
+function UserDataProviders() {
+  const { user } = useAuth();
+  const accountKey = user?.id ?? "guest";
+  return (
+    <FavoritesProvider key={accountKey}>
+      <HistoryProvider>
+        <ReviewsProvider>
+          <CollectionProvider>
+            <AppNavigator />
+          </CollectionProvider>
+        </ReviewsProvider>
+      </HistoryProvider>
+    </FavoritesProvider>
+  );
+}
+
 export default function RootLayout() {
   return (
     <ThemeProvider>
       <AuthProvider>
-        <FavoritesProvider>
-          <HistoryProvider>
-            <ReviewsProvider>
-              <CollectionProvider>
-                <AppNavigator />
-              </CollectionProvider>
-            </ReviewsProvider>
-          </HistoryProvider>
-        </FavoritesProvider>
+        <UserDataProviders />
       </AuthProvider>
     </ThemeProvider>
   );

@@ -1,5 +1,6 @@
 import { View, Text, Image, TouchableOpacity, StyleSheet, Animated } from "react-native";
 import { Perfume } from "../types";
+import type { RecommendationDetails } from "../utils/recommendationScoring";
 import { useEffect, useRef, useState } from "react";
 import { AppTheme, useAppTheme } from "../theme";
 
@@ -11,6 +12,7 @@ interface Props {
   index?: number;
   rating?: { average: number; count: number };
   isInCollection?: boolean;
+  recommendation?: RecommendationDetails;
 }
 
 export const PerfumeCard = ({
@@ -21,6 +23,7 @@ export const PerfumeCard = ({
   index = 0,
   rating,
   isInCollection = false,
+  recommendation,
 }: Props) => {
   const colors = useAppTheme();
   const styles = makeStyles(colors);
@@ -110,6 +113,13 @@ export const PerfumeCard = ({
           <Text style={styles.description} numberOfLines={2}>
             {perfume.description}
           </Text>
+
+          {recommendation && (
+            <View style={styles.recommendation}>
+              <Text style={styles.recommendationScore}>Météo : {recommendation.weatherScore}/100</Text>
+              <Text style={styles.recommendationReason}>{recommendation.reasons.join(" · ")}</Text>
+            </View>
+          )}
 
           <View style={styles.footer}>
             <View style={styles.notesRow}>
@@ -240,6 +250,9 @@ const makeStyles = (colors: AppTheme) =>
       lineHeight: 18,
       marginVertical: 6,
     },
+    recommendation: { marginBottom: 8, gap: 3 },
+    recommendationScore: { fontSize: 12, color: colors.gold, fontWeight: "700" },
+    recommendationReason: { fontSize: 11, color: colors.textSecondary, lineHeight: 16 },
     footer: {
       flexDirection: "row",
       alignItems: "center",

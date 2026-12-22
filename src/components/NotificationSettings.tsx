@@ -61,7 +61,7 @@ export const NotificationSettings = ({
         <Switch
           value={enabled}
           onValueChange={handleToggle}
-          trackColor={{ false: colors.textSecondary, true: colors.goldDark }}
+          trackColor={{ false: colors.textSecondary, true: colors.gold40 }}
           thumbColor={enabled ? colors.gold : colors.card}
         />
       </View>

@@ -9,10 +9,18 @@ import { LoadingScreen } from "../../src/components/loadingScreen";
 import { ErrorMessage } from "../../src/components/errorBoundary";
 import { Perfume } from "../../src/types";
 import { useFavorites } from "../../src/context/FavoritesContext";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAppTheme } from "../../src/theme";
 import { useAuth } from "../../src/context/AuthContext";
 import { useCollection } from "../../src/context/CollectionContext";
+import type { Occasion, RecommendedPerfume } from "../../src/utils/recommendations";
+
+const OCCASIONS: { value: Occasion; label: string }[] = [
+  { value: "everyday", label: "Quotidien" },
+  { value: "work", label: "Travail" },
+  { value: "sport", label: "Sport" },
+  { value: "evening", label: "Soirée" },
+];
 
 const QuickActionCard = ({
   label,
@@ -38,7 +46,7 @@ const FeaturedPerfumeCard = ({
   onToggleFavorite,
   styles,
 }: {
-  perfume: Perfume;
+  perfume: RecommendedPerfume;
   onPress: (perfume: Perfume) => void;
   isFavorite: boolean;
   onToggleFavorite: (id: number) => void;
@@ -58,8 +66,8 @@ const FeaturedPerfumeCard = ({
     </View>
     <View style={styles.featuredContent}>
       <View style={styles.featuredHeader}>
-        <View>
-          <Text style={styles.featuredBadge}>Suggestion</Text>
+        <View style={{ flex: 1, marginRight: 8 }}>
+          <Text style={styles.featuredBadge}>Compatibilité météo : {perfume.recommendation.weatherScore}/100</Text>
           <Text style={styles.featuredName} numberOfLines={1}>{perfume.name}</Text>
           <Text style={styles.featuredBrand} numberOfLines={1}>{perfume.brand}</Text>
         </View>
@@ -73,6 +81,9 @@ const FeaturedPerfumeCard = ({
       <Text style={styles.featuredDescription} numberOfLines={2}>
         {perfume.description}
       </Text>
+      <Text style={styles.recommendationReason}>
+        {perfume.recommendation.reasons.join(" · ")}
+      </Text>
     </View>
   </TouchableOpacity>
 );
@@ -80,8 +91,9 @@ const FeaturedPerfumeCard = ({
 export default function HomeScreen() {
   const router = useRouter();
   const { weather, loading: weatherLoading, error, refresh } = useWeather();
-  const { recommendations, perfumes, loading: perfumesLoading } = usePerfumes(weather);
-  const { filters, setGender, setIntensity, setBrand, resetFilters, applyFilters, activeCount } = useFilters();
+  const [occasion, setOccasion] = useState<Occasion>("everyday");
+  const { recommendations, loading: perfumesLoading, error: perfumeError, refresh: refreshPerfumes } = usePerfumes(weather, occasion);
+  const { applyFilters } = useFilters();
   const { isFavorite, toggle } = useFavorites();
   const { user } = useAuth();
   const fadeAnim = useRef(new Animated.Value(0)).current;
@@ -93,15 +105,8 @@ export default function HomeScreen() {
 
   const hasCollection = collection.length > 0;
 
-  const filteredRecommendations = applyFilters(recommendations);
-
-  // ── Trier : parfums de la collection en premier ─────────────
-  const sortedRecommendations = useMemo(() => {
-    const inCollection = filteredRecommendations.filter((p) => isInCollection(p.id));
-    const notInCollection = filteredRecommendations.filter((p) => !isInCollection(p.id));
-    return [...inCollection, ...notInCollection];
-  }, [filteredRecommendations, collection]);
-
+  // The ranking already accounts for the collection; do not override the score.
+  const sortedRecommendations = perfumesLoading ? [] : applyFilters(recommendations);
   const featuredRecommendation = sortedRecommendations[0];
   const otherRecommendations = sortedRecommendations.slice(1);
 
@@ -118,6 +123,7 @@ export default function HomeScreen() {
 
   if (weatherLoading) return <LoadingScreen message="Détection de votre position..." />;
   if (error) return <ErrorMessage message={error} onRetry={refresh} />;
+  if (perfumeError && !perfumesLoading) return <ErrorMessage message={perfumeError} onRetry={refreshPerfumes} />;
 
   return (
     <View style={styles.wrapper}>
@@ -143,6 +149,25 @@ export default function HomeScreen() {
         </Animated.View>
 
         {weather && <WeatherCard weather={weather} />}
+
+        <View style={styles.occasionSection}>
+          <Text style={styles.sectionTitle}>Pour quelle occasion ?</Text>
+          <View style={styles.occasionRow}>
+            {OCCASIONS.map(option => (
+              <TouchableOpacity
+                key={option.value}
+                accessibilityRole="button"
+                accessibilityState={{ selected: occasion === option.value }}
+                onPress={() => setOccasion(option.value)}
+                style={[styles.occasionChip, occasion === option.value && styles.occasionChipSelected]}
+              >
+                <Text style={[styles.occasionText, occasion === option.value && styles.occasionTextSelected]}>
+                  {option.label}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </View>
 
         <ScrollView
           horizontal
@@ -224,7 +249,8 @@ export default function HomeScreen() {
           <Text style={styles.sectionTitle}>
             {otherRecommendations.length > 0
               ? `${otherRecommendations.length} autre${otherRecommendations.length > 1 ? "s" : ""} recommandation${otherRecommendations.length > 1 ? "s" : ""}`
-              : "Aucune autre recommandation"}
+              : perfumesLoading ? "Calcul des recommandations..."
+              : featuredRecommendation ? "Aucune autre recommandation" : "Aucun parfum suffisamment compatible"}
           </Text>
           {sortedRecommendations.some((p) => isInCollection(p.id)) && (
             <Text style={styles.collectionHint}>💎 = dans ta collection</Text>
@@ -243,15 +269,13 @@ export default function HomeScreen() {
               onToggleFavorite={toggle}
               index={index}
               isInCollection={isInCollection(perfume.id)}
+              recommendation={perfume.recommendation}
             />
           ))
         )}
 
         <View style={styles.footer}>
-          <Text style={styles.footerText}>
-            Mis à jour à{" "}
-            {new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
-          </Text>
+          <Text style={styles.footerText}>Score météo indicatif, issu de règles. Le classement tient aussi compte de tes goûts, de ta collection et de ton historique.</Text>
         </View>
       </ScrollView>
     </View>
@@ -356,6 +380,13 @@ const makeStyles = (colors: ReturnType<typeof useAppTheme>) =>
       color: colors.gold,
       fontWeight: "500",
     },
+    occasionSection: { marginTop: 16, marginBottom: 16, gap: 10 },
+    occasionRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+    occasionChip: { borderWidth: 1, borderColor: colors.gold20, backgroundColor: colors.surface, borderRadius: 16, paddingHorizontal: 13, paddingVertical: 9 },
+    occasionChipSelected: { borderColor: colors.gold, backgroundColor: colors.gold20 },
+    occasionText: { color: colors.textSecondary, fontSize: 13 },
+    occasionTextSelected: { color: colors.text, fontWeight: "700" },
+    recommendationReason: { fontSize: 12, color: colors.textSecondary, lineHeight: 18, marginTop: 8 },
     featuredSection: {
       marginBottom: 24,
     },

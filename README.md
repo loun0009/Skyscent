@@ -24,6 +24,23 @@ SkyScent analyse les conditions climatiques de ta ville pour te suggérer les pa
 
 ---
 
+## 🧭 Moteur de recommandation V2
+
+Le score météo (0–100) estime la compatibilité d’un parfum à partir de sa plage de température, des conditions météo, de la saison thermique et d’une règle d’intensité pour la chaleur humide. C’est une heuristique, pas une mesure scientifique de la tenue du parfum.
+
+Le classement personnalisé prend ensuite en compte l’intensité et la saison préférées, la collection, les favoris (et leurs notes), l’occasion sélectionnée et les parfums portés ou suggérés récemment. Un parfum trop éloigné de sa plage de température n’est pas proposé, même s’il est dans les favoris.
+
+- **Quotidien, travail, sport, soirée** : l’occasion adapte le classement.
+- Le score et les raisons sont visibles sur les cartes ; le détail du parfum affiche le même calcul météo.
+- Les recommandations sont recalculées dès que la météo ou les préférences changent. La variété entre les journées repose sur un historique local séparé par compte.
+- Aucune migration Supabase n’est nécessaire.
+
+Le calcul pur est isolé dans `src/utils/recommendationScoring.ts`, les accès à l’historique dans `src/utils/recommendations.ts`.
+
+Validation locale : `npm test -- --runInBand` et `npx tsc --noEmit`.
+
+---
+
 ## 🛠️ Stack technique
 
 | Technologie | Usage |
@@ -81,8 +98,8 @@ skyscent/
 
 ```bash
 # Cloner le repo
-git clone https://github.com/ton-username/skyscent.git
-cd skyscent
+git clone https://github.com/loun0009/Skyscent.git
+cd Skyscent
 
 # Installer les dépendances
 npm install
