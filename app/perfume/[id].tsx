@@ -10,6 +10,7 @@ import { AppTheme, useAppTheme } from "../../src/theme";
 import { useHistory } from "../../src/context/HistoryContext";
 import { useWeather } from "../../src/hooks/useWeather";
 import { getWeatherCompatibility } from "../../src/utils/recommendationScoring";
+import { uniquePerfumeNotes } from "../../src/utils/perfumeNotes";
 import { useFavorites } from "../../src/context/FavoritesContext";
 import { useReviews } from "../../src/context/ReviewsContext";
 import { StarRating } from "../../src/components/starRating";
@@ -228,7 +229,7 @@ export default function PerfumeDetailScreen() {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Notes olfactives</Text>
           <View style={styles.tags}>
-            {perfume.notes.map((note) => (
+            {uniquePerfumeNotes(perfume.notes).map((note) => (
               <View key={note} style={styles.tag}>
                 <Text style={styles.tagText}>{note}</Text>
               </View>

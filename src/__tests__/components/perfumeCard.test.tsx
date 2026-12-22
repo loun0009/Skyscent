@@ -47,6 +47,15 @@ describe("Carte parfum", () => {
     expect(onPress).not.toHaveBeenCalled();
   });
 
+  it("affiche chaque note une seule fois et compte uniquement les notes distinctes", async () => {
+    const duplicateNotesPerfume = { ...perfume, notes: ["bergamote", "bergamote", " Ambre ", "ambre", "iris", "musc"] };
+    await render(<PerfumeCard perfume={duplicateNotesPerfume} onPress={jest.fn()} />);
+    expect(screen.getAllByText("bergamote")).toHaveLength(1);
+    expect(screen.getByText("Ambre")).toBeTruthy();
+    expect(screen.getByText("iris")).toBeTruthy();
+    expect(screen.getByText("+1")).toBeTruthy();
+  });
+
   it("conserve un cadre d'image neutre dans le thème sombre", async () => {
     await render(<PerfumeCard perfume={perfume} onPress={jest.fn()} />);
     const image = screen.getByLabelText("Test");

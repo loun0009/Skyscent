@@ -5,6 +5,7 @@ import { AppTheme, useAppTheme } from "../theme";
 import type { RecommendationDetails } from "../utils/recommendationScoring";
 import { BottleImage } from "./BottleImage";
 import { RecommendationReasons } from "./RecommendationReasons";
+import { uniquePerfumeNotes } from "../utils/perfumeNotes";
 
 interface Props {
   perfume: Perfume;
@@ -22,6 +23,7 @@ export function PerfumeCard({
 }: Props) {
   const c = useAppTheme();
   const styles = makeStyles(c);
+  const notes = uniquePerfumeNotes(perfume.notes);
   const intensityDot = {
     "légère": c.intensityLightDot, "modérée": c.intensityMediumDot, "intense": c.intensityStrongDot,
   }[perfume.intensity] ?? c.gold;
@@ -63,8 +65,8 @@ export function PerfumeCard({
         )}
 
         <View style={styles.notes}>
-          {perfume.notes.slice(0, 3).map((note, i) => <Text key={i} style={styles.note} numberOfLines={1}>{note}</Text>)}
-          {perfume.notes.length > 3 && <Text style={styles.noteCount}>+{perfume.notes.length - 3}</Text>}
+          {notes.slice(0, 3).map(note => <Text key={note} style={styles.note} numberOfLines={1}>{note}</Text>)}
+          {notes.length > 3 && <Text style={styles.noteCount}>+{notes.length - 3}</Text>}
         </View>
         {isInCollection && <Text style={styles.collectionLabel}>Dans ma collection</Text>}
       </View>
