@@ -1,4 +1,4 @@
-import { useState, useEffect, use } from "react";
+import { useState, useEffect } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { requestNotificationPermission, scheduleNotification, cancelDailyNotification, getScheduledNotifications } from "../services/notificationsService";
 import { Perfume } from "../types";
@@ -62,9 +62,13 @@ export const useNotifications = (): UseNotificationsReturn => {
             alert("Permission refusée pour les notifications.");
             return;
         }
-        await scheduleNotification(hour, minute, perfume);
-        await saveSettings({ enabled: true, hour, minute });
+        const notificationId = await scheduleNotification(hour, minute, perfume);
+        if (!notificationId) {
+            setIsScheduled(false);
+            throw new Error("Impossible de programmer le rappel.");
+        }
         setIsScheduled(true);
+        await saveSettings({ enabled: true, hour, minute });
     };
 
     const disableNotifications = async () => {
@@ -74,7 +78,12 @@ export const useNotifications = (): UseNotificationsReturn => {
     }
 
     const updateTime = async (hour: number, minute: number, perfume: Perfume) => {
-        await scheduleNotification(hour, minute, perfume);
+        const notificationId = await scheduleNotification(hour, minute, perfume);
+        if (!notificationId) {
+            setIsScheduled(false);
+            throw new Error("Impossible de modifier l'heure du rappel.");
+        }
+        setIsScheduled(true);
         await saveSettings({ ...settings, hour, minute, enabled: true });
     };
 

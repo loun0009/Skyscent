@@ -35,7 +35,7 @@ La build `preview` contient le code JS et ne nécessite ni Expo Go ni Metro. Ins
 - Catalogue 607 références ; recherche et demande de parfum absent, doublon de demande ; rafraîchissement manuel et navigation accueil/catalogue avec réseau ensuite coupé.
 - Refuser la localisation, rechercher une ville, contrôler la météo et les suggestions, puis revenir au GPS ; tester les modes clair/sombre.
 - Fermer totalement et relancer : conserver la session ; se déconnecter et vérifier que la session ne revient pas.
-- Ajouter/retirer un favori et un parfum de collection, enregistrer un port, consulter l'historique.
+- Ajouter/retirer un favori et un parfum de collection, enregistrer un port, consulter l'historique. Contrôler aussi les cinq étapes du nouveau profil, l'édition du profil, les raccourcis et les états de chargement/vide des favoris, historique, statistiques et paramètres, dans les deux thèmes.
 - Tester carte/points d'intérêt, erreurs de réseau et notification locale planifiée.
 
 ## Avant toute publication publique

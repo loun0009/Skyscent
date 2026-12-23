@@ -48,6 +48,10 @@ Validation locale : `npm test -- --runInBand` et `npx tsc --noEmit`.
 - **Météo par ville** : la localisation GPS n'est plus obligatoire pour obtenir des recommandations ; une ville peut être choisie manuellement.
 - **Session persistante** : Supabase restaure et renouvelle les jetons sur mobile à l'aide d'AsyncStorage, sans enregistrer le mot de passe. AsyncStorage est le stockage applicatif natif, pas un coffre chiffré ; prévoir une stratégie de stockage sécurisé avant une diffusion publique.
 
+## 🎨 Interface V2 harmonisée
+
+L'accueil, le catalogue, les fiches et les écrans personnels partagent l'identité noir/or (crème/or en mode clair). Un en-tête éditorial commun, les icônes Ionicons, cartes arrondies, zones sûres et images centrées structurent aussi le profil, l'historique, les favoris, les statistiques et les paramètres. Les cinq étapes d'onboarding sont conservées ; la sélection initiale de collection est recherchable et virtualisée.
+
 ## 🛠️ Stack technique
 
 | Technologie | Usage |
