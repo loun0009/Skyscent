@@ -6,11 +6,10 @@ import { useState } from "react";
 import { useWeather } from "../../src/hooks/useWeather";
 import { usePerfumes } from "../../src/hooks/usePerfumes";
 import { WeatherCard } from "../../src/components/weatherCard";
+import { WeatherLocationPicker } from "../../src/components/WeatherLocationPicker";
 import { PerfumeCard } from "../../src/components/perfumeCard";
 import { BottleImage } from "../../src/components/BottleImage";
 import { RecommendationReasons } from "../../src/components/RecommendationReasons";
-import { LoadingScreen } from "../../src/components/loadingScreen";
-import { ErrorMessage } from "../../src/components/errorBoundary";
 import { Perfume } from "../../src/types";
 import { useFavorites } from "../../src/context/FavoritesContext";
 import { useAppTheme } from "../../src/theme";
@@ -28,9 +27,9 @@ const OCCASIONS: { value: Occasion; label: string; icon: React.ComponentProps<ty
 
 export default function HomeScreen() {
   const router = useRouter();
-  const { weather, loading: weatherLoading, error, refresh } = useWeather();
+  const { weather, loading: weatherLoading, error, refresh, source, selectCity, useGPS } = useWeather();
   const [occasion, setOccasion] = useState<Occasion>("everyday");
-  const { recommendations, loading: perfumesLoading, error: perfumeError, refresh: refreshPerfumes } = usePerfumes(weather, occasion);
+  const { recommendations, loading: perfumesLoading, error: perfumeError, refresh: refreshPerfumes, stale: catalogStale, refreshing: catalogRefreshing } = usePerfumes(weather, occasion);
   const { isFavorite, toggle } = useFavorites();
   const { user } = useAuth();
   const { collection, isInCollection } = useCollection();
@@ -39,8 +38,8 @@ export default function HomeScreen() {
   const colors = useAppTheme();
   const styles = makeStyles(colors);
 
-  const featured = perfumesLoading ? undefined : recommendations[0];
-  const others = perfumesLoading ? [] : recommendations.slice(1);
+  const featured = !weather || weatherLoading || perfumesLoading || perfumeError ? undefined : recommendations[0];
+  const others = !weather || weatherLoading || perfumesLoading || perfumeError ? [] : recommendations.slice(1);
   const openPerfume = (perfume: Perfume) => router.push({ pathname: "/perfume/[id]", params: { id: perfume.id } });
 
   async function wearToday(perfume: Perfume) {
@@ -55,19 +54,15 @@ export default function HomeScreen() {
     } finally { setSavingId(null); }
   }
 
-  if (weatherLoading) return <LoadingScreen message="Détection de votre position..." />;
-  if (error) return <ErrorMessage message={error} onRetry={refresh} />;
-  if (perfumeError && !perfumesLoading) return <ErrorMessage message={perfumeError} onRetry={refreshPerfumes} />;
-
   return (
     <SafeAreaView style={styles.wrapper} edges={["top"]}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
+      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
         <View style={styles.masthead}>
           <View style={styles.identity}>
             <Text style={styles.wordmark}>SKYSCENT</Text>
             <Text style={styles.dateLabel}>PARFUMS & MÉTÉO</Text>
           </View>
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Actualiser la météo" style={styles.roundButton} onPress={refresh}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Actualiser la météo" style={styles.roundButton} onPress={() => void refresh()}>
             <Ionicons name="refresh-outline" size={22} color={colors.goldText} />
           </TouchableOpacity>
         </View>
@@ -79,8 +74,34 @@ export default function HomeScreen() {
         </View>
 
         {weather && <WeatherCard weather={weather} />}
+        <WeatherLocationPicker source={source} weatherLoading={weatherLoading} weatherError={error}
+          onSelectCity={selectCity} onUseGPS={useGPS} />
+        {weatherLoading && (
+          <View style={styles.loading}>
+            <ActivityIndicator color={colors.goldText} />
+            <Text style={styles.subtitle}>{source.type === "gps" ? "Recherche de votre position et de la météo…" : "Chargement de la météo de la ville…"}</Text>
+          </View>
+        )}
+        {error && (
+          <View style={styles.notice}>
+            <Text accessibilityLiveRegion="polite" style={styles.subtitle}>{error}</Text>
+            <TouchableOpacity accessibilityRole="button" onPress={() => void refresh()} style={styles.retryButton}>
+              <Text style={styles.retryText}>Réessayer la météo</Text>
+            </TouchableOpacity>
+          </View>
+        )}
 
-        <View style={styles.occasionSection}>
+        {catalogStale && (
+          <View style={styles.notice}>
+            <Text accessibilityLiveRegion="polite" style={styles.subtitle}>Catalogue en cache. Impossible de récupérer les dernières données pour le moment.</Text>
+            <TouchableOpacity accessibilityRole="button" disabled={catalogRefreshing} accessibilityState={{ disabled: catalogRefreshing }}
+              onPress={() => void refreshPerfumes()} style={styles.retryButton}>
+              <Text style={styles.retryText}>{catalogRefreshing ? "Actualisation…" : "Actualiser le catalogue"}</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
+        {weather && <View style={styles.occasionSection}>
           <Text style={styles.eyebrow}>L'OCCASION</Text>
           <View style={styles.occasionRow}>
             {OCCASIONS.map(option => {
@@ -94,10 +115,17 @@ export default function HomeScreen() {
               );
             })}
           </View>
-        </View>
+        </View>}
 
-        {perfumesLoading ? (
+        {!weather ? null : perfumesLoading ? (
           <View style={styles.loading}><ActivityIndicator color={colors.goldText} /><Text style={styles.subtitle}>Sélection en cours…</Text></View>
+        ) : perfumeError ? (
+          <View style={styles.notice}>
+            <Text accessibilityLiveRegion="polite" style={styles.subtitle}>{perfumeError}</Text>
+            <TouchableOpacity accessibilityRole="button" onPress={() => void refreshPerfumes()} style={styles.retryButton}>
+              <Text style={styles.retryText}>Réessayer les parfums</Text>
+            </TouchableOpacity>
+          </View>
         ) : featured ? (
           <View style={styles.hero}>
             <View style={styles.heroHeader}>
@@ -208,7 +236,10 @@ const makeStyles = (c: ReturnType<typeof useAppTheme>) => StyleSheet.create({
   occasionSelected: { backgroundColor: c.gold10, borderColor: c.gold },
   occasionText: { color: c.textSecondary, fontSize: 12, fontWeight: "500" },
   selectedText: { color: c.goldText, fontWeight: "700" },
-  loading: { padding: 36, alignItems: "center", gap: 10, backgroundColor: c.surface, borderRadius: 20 },
+  loading: { padding: 24, alignItems: "center", gap: 10, backgroundColor: c.surface, borderRadius: 20 },
+  notice: { padding: 16, gap: 10, backgroundColor: c.surface, borderRadius: 16, borderWidth: 1, borderColor: c.cardBorder },
+  retryButton: { minHeight: 44, alignSelf: "flex-start", justifyContent: "center", paddingHorizontal: 12, borderRadius: 10, backgroundColor: c.gold10 },
+  retryText: { color: c.goldText, fontWeight: "600", fontSize: 13 },
   hero: { borderWidth: 1, borderColor: c.gold20, backgroundColor: c.surface, borderRadius: 26, padding: 16, gap: 14 },
   heroHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   bottleStage: { height: 206, borderRadius: 18, backgroundColor: c.white, alignItems: "center", justifyContent: "center", overflow: "hidden" },

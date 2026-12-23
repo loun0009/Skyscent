@@ -1,7 +1,9 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import { AppState, Platform, Alert } from "react-native";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
 import { supabase } from "../services/supabaseClient";
 import { User } from "../types";
+import { resetWeatherSession } from "../hooks/useWeather";
 import { fetchProfile, updateProfile } from "../services/profileService";
 
 
@@ -48,6 +50,21 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         };
   };
 
+    // Refresh tokens while the native app is active, with one listener per provider.
+    useEffect(() => {
+      if (Platform.OS === "web") return;
+      const syncRefresh = (state: string | null | undefined) => {
+        if (state === "active") void supabase.auth.startAutoRefresh();
+        else void supabase.auth.stopAutoRefresh();
+      };
+      syncRefresh(AppState.currentState);
+      const subscription = AppState.addEventListener("change", syncRefresh);
+      return () => {
+        subscription.remove();
+        void supabase.auth.stopAutoRefresh();
+      };
+    }, []);
+
     // INITIAL_SESSION is delivered after Supabase restores the session.
     // Avoid waiting on another Supabase request inside onAuthStateChange.
     useEffect(() => {
@@ -63,6 +80,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         const current = ++generation;
         if (timer) clearTimeout(timer);
         setUser(null);
+        resetWeatherSession();
 
         if (!authenticatedUser) {
           setSessionLoading(false);
@@ -115,10 +133,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         }
     };
 
-    const signOut = async () => { 
-        await supabase.auth.signOut();
-        setUser(null);
-    }
+    const signOut = async () => {
+        // Do not pretend to sign out if the persistent session could not be revoked.
+        try {
+            const { error } = await supabase.auth.signOut({ scope: "local" });
+            if (error) throw error;
+            setUser(null);
+        } catch {
+            Alert.alert("Déconnexion impossible", "Vérifie ta connexion puis réessaie.");
+        }
+    };
     
     const clearError = () => setError(null);
 

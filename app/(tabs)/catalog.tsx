@@ -9,6 +9,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { BottleImage } from "../../src/components/BottleImage";
 import { matchesCatalogSearch } from "../../src/utils/catalogSearch";
+import { PerfumeRequestModal } from "../../src/components/PerfumeRequestModal";
 
 type SortOption = "name" | "brand" | "intensity";
 type GenderFilter = "tous" | "masculin" | "féminin" | "mixte";
@@ -128,7 +129,7 @@ const ThemePerfumeCard = ({
 
 export default function CatalogScreen() {
   const router = useRouter();
-  const { perfumes, loading } = usePerfumes(null);
+  const { perfumes, loading, refreshing, stale, error, refresh } = usePerfumes(null);
   const { isFavorite, toggle } = useFavorites();
 
   const [search, setSearch] = useState("");
@@ -137,6 +138,7 @@ export default function CatalogScreen() {
   const [intensity, setIntensity] = useState<IntensityFilter>("tous");
   const [season, setSeason] = useState<SeasonFilter>("tous");
   const [showFilters, setShowFilters] = useState(false);
+  const [showRequest, setShowRequest] = useState(false);
 
   const colors = useAppTheme();
   const styles = makeStyles(colors);
@@ -261,11 +263,23 @@ export default function CatalogScreen() {
     [perfumes, isFavorite]
   );
 
-  if (loading) {
+  if (loading && perfumes.length === 0) {
     return (
       <View style={styles.center}>
         <ActivityIndicator size="large" color={colors.gold} />
       </View>
+    );
+  }
+
+  if (error && perfumes.length === 0) {
+    return (
+      <SafeAreaView style={styles.unavailable} edges={["top"]}>
+        <Ionicons name="cloud-offline-outline" size={40} color={colors.goldText} />
+        <Text style={styles.emptyText}>Le catalogue est momentanément indisponible.</Text>
+        <TouchableOpacity style={styles.requestButton} onPress={() => void refresh()} accessibilityRole="button">
+          <Text style={styles.requestButtonText}>Réessayer</Text>
+        </TouchableOpacity>
+      </SafeAreaView>
     );
   }
 
@@ -278,6 +292,9 @@ export default function CatalogScreen() {
         columnWrapperStyle={styles.row}
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
+        refreshing={refreshing}
+        onRefresh={refresh}
+        keyboardShouldPersistTaps="handled"
         ListHeaderComponent={
           <>
             {/* Header */}
@@ -287,6 +304,16 @@ export default function CatalogScreen() {
                 {filtered.length} parfum{filtered.length > 1 ? "s" : ""}
               </Text>
             </View>
+
+            {stale && (
+              <View style={styles.staleBanner}>
+                <Ionicons name="cloud-offline-outline" size={19} color={colors.goldText} />
+                <Text style={styles.staleText}>Catalogue chargé précédemment. Actualisation indisponible.</Text>
+                <TouchableOpacity onPress={() => void refresh()} accessibilityRole="button" accessibilityLabel="Réactualiser le catalogue">
+                  <Text style={styles.requestButtonText}>Réessayer</Text>
+                </TouchableOpacity>
+              </View>
+            )}
 
             {/* Barre de recherche */}
             <View style={styles.searchContainer}>
@@ -334,6 +361,17 @@ export default function CatalogScreen() {
                 {activeFilterCount > 0 && <Text style={styles.filterButtonText}>{activeFilterCount}</Text>}
               </TouchableOpacity>
             </View>
+
+            {filtered.length > 0 && (
+              <TouchableOpacity style={styles.requestBanner} onPress={() => setShowRequest(true)} accessibilityRole="button" accessibilityLabel="Parfum introuvable ? Proposer une référence">
+                <Ionicons name="add-circle-outline" size={21} color={colors.goldText} />
+                <View style={styles.requestBannerCopy}>
+                  <Text style={styles.requestButtonText}>Parfum introuvable ?</Text>
+                  <Text style={styles.requestCaption}>Propose une référence à ajouter.</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={17} color={colors.goldText} />
+              </TouchableOpacity>
+            )}
 
             {canShowThemeSections && themeSections.length > 0 && (
               <>
@@ -384,9 +422,22 @@ export default function CatalogScreen() {
           <View style={styles.empty}>
             <Ionicons name="search-outline" size={40} color={colors.goldText} />
             <Text style={styles.emptyText}>Aucun parfum trouvé</Text>
+            {activeFilterCount > 0 && (
+              <TouchableOpacity onPress={resetFilters} accessibilityRole="button" style={styles.requestButton}>
+                <Text style={styles.requestButtonText}>Réinitialiser les filtres</Text>
+              </TouchableOpacity>
+            )}
+            <TouchableOpacity onPress={() => setShowRequest(true)} style={styles.requestButton} accessibilityRole="button" accessibilityLabel="Parfum introuvable ? Proposer une référence">
+              <Ionicons name="add-circle-outline" size={19} color={colors.goldText} />
+              <Text style={styles.requestButtonText}>Parfum introuvable ?</Text>
+            </TouchableOpacity>
           </View>
         }
       />
+
+      {showRequest && (
+        <PerfumeRequestModal initialName={search} perfumes={perfumes} onClose={() => setShowRequest(false)} />
+      )}
 
       {/* Modal filtres */}
       <Modal
@@ -665,6 +716,26 @@ const makeStyles = (colors: ReturnType<typeof useAppTheme>) =>
       fontSize: 15,
       color: colors.textSecondary,
     },
+    unavailable: {
+      flex: 1, backgroundColor: colors.background, alignItems: "center", justifyContent: "center", padding: 24, gap: 12,
+    },
+    staleBanner: {
+      flexDirection: "row", alignItems: "center", gap: 8, marginHorizontal: 20, marginBottom: 12,
+      padding: 12, borderWidth: 1, borderColor: colors.gold30, borderRadius: 12, backgroundColor: colors.gold05,
+    },
+    staleText: { flex: 1, fontSize: 12, lineHeight: 17, color: colors.textSecondary },
+    requestBanner: {
+      marginHorizontal: 20, marginBottom: 12, padding: 12, borderWidth: 1, borderColor: colors.gold30,
+      borderRadius: 12, backgroundColor: colors.gold05, flexDirection: "row", alignItems: "center", gap: 10,
+    },
+    requestBannerCopy: { flex: 1 },
+    requestCaption: { color: colors.textSecondary, fontSize: 12, marginTop: 3 },
+    requestButton: {
+      marginTop: 12, minHeight: 44, paddingHorizontal: 14, paddingVertical: 9, flexDirection: "row", gap: 8,
+      justifyContent: "center", alignItems: "center", borderWidth: 1, borderColor: colors.gold30, borderRadius: 12,
+      backgroundColor: colors.gold05,
+    },
+    requestButtonText: { color: colors.goldText, fontSize: 13, fontWeight: "700" },
     modalOverlay: {
       flex: 1,
       backgroundColor: colors.overlay,

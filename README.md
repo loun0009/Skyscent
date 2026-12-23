@@ -41,6 +41,13 @@ Validation locale : `npm test -- --runInBand` et `npx tsc --noEmit`.
 
 ---
 
+## 🔎 Catalogue et confort d’utilisation
+
+- **Parfum introuvable ?** Dans le catalogue, les utilisateurs connectés peuvent demander l'ajout d'une référence (nom et marque, précision facultative). La demande privée est enregistrée pour revue ; elle n'ajoute pas automatiquement un parfum au catalogue.
+- **Cache partagé** : l'accueil, le catalogue et le profil réutilisent les mêmes données publiques pendant cinq minutes. Les appels simultanés sont mutualisés, un rafraîchissement manuel reste possible et une erreur réseau ne détruit pas les données déjà chargées.
+- **Météo par ville** : la localisation GPS n'est plus obligatoire pour obtenir des recommandations ; une ville peut être choisie manuellement.
+- **Session persistante** : Supabase restaure et renouvelle les jetons sur mobile à l'aide d'AsyncStorage, sans enregistrer le mot de passe. AsyncStorage est le stockage applicatif natif, pas un coffre chiffré ; prévoir une stratégie de stockage sécurisé avant une diffusion publique.
+
 ## 🛠️ Stack technique
 
 | Technologie | Usage |
@@ -51,7 +58,7 @@ Validation locale : `npm test -- --runInBand` et `npx tsc --noEmit`.
 | Supabase | Base de données, Auth, Storage |
 | OpenWeatherMap API | Données météo en temps réel |
 | Google Places API | Parfumeries à proximité |
-| AsyncStorage | Persistance locale (thème) |
+| AsyncStorage | Persistance locale (thème et session Auth mobile) |
 | expo-linear-gradient | Dégradés visuels |
 | react-native-maps | Carte interactive |
 
@@ -143,10 +150,13 @@ npx expo start
 | `perfume_history` | Historique de port avec météo |
 | `collection` | Collection personnelle |
 | `reviews` | Avis et notes communautaires |
+| `perfume_requests` | Demandes privées d’ajout au catalogue, modérées manuellement |
 
 ---
 
 ## 🛡️ Intégrité et sécurité de la base
+
+La migration `supabase/migrations/20261223133926_skyscent_perfume_requests.sql` crée la file de demandes. Dans Supabase, consulter les lignes `pending` de `perfume_requests`, vérifier la référence et ses sources, ajouter au catalogue uniquement après validation puis passer le statut à `accepted` (ou `declined` si la demande n’est pas exploitable). Les clients ne peuvent voir que leurs demandes et ne peuvent pas modifier leur statut.
 
 La migration `supabase/migrations/20261222142507_skyscent_integrity_security_indexes.sql` a été appliquée au projet Supabase existant. Elle renforce les contraintes, ajoute les index nécessaires, limite les droits des clients et optimise les politiques RLS sans supprimer les données.
 
