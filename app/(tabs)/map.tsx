@@ -1,3 +1,4 @@
+import { isDemoMode } from "../../src/demo/mode";
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator, Linking, Platform } from "react-native";
 import MapView, { Marker, Circle, PROVIDER_GOOGLE } from "react-native-maps";
 import { useState } from "react";
@@ -35,7 +36,22 @@ const getMapStyle = (colors: ReturnType<typeof useAppTheme>, isDark: boolean) =>
   ];
 };
 
+function DemoMapScreen() {
+  const colors = useAppTheme();
+  const styles = makeStyles(colors);
+  return (
+    <View style={styles.center}>
+      <Text style={styles.errorText}>Carte indisponible en mode démo local.</Text>
+      <Text style={[styles.errorText, { color: colors.textSecondary, marginTop: 10 }]}>Aucune position réelle ni requête Places n'est utilisée. Désactive le mode démo pour tester la carte.</Text>
+    </View>
+  );
+}
+
 export default function MapScreen() {
+  return isDemoMode ? <DemoMapScreen /> : <LiveMapScreen />;
+}
+
+function LiveMapScreen() {
   const { stores, loading, error, userLocation, refresh, radius, setRadius } =
     useNearbyStores();
   const [selectedStore, setSelectedStore] = useState<PerfumeStore | null>(null);
@@ -73,14 +89,16 @@ export default function MapScreen() {
       {/* Carte */}
       <MapView
         style={styles.map}
-        provider={PROVIDER_GOOGLE}
+        // Expo Go sur iOS utilise Apple Maps, sans SDK Google embarqué.
+        provider={Platform.OS === "android" ? PROVIDER_GOOGLE : undefined}
         initialRegion={{
           latitude: userLocation.latitude,
           longitude: userLocation.longitude,
           latitudeDelta: 0.05,
           longitudeDelta: 0.05,
         }}
-        customMapStyle={mapStyle}
+        customMapStyle={Platform.OS === "android" ? mapStyle : undefined}
+        userInterfaceStyle={isDark ? "dark" : "light"}
       >
         {/* Position utilisateur */}
         <Marker
@@ -244,7 +262,11 @@ const makeStyles = (colors: ReturnType<typeof useAppTheme>) =>
       padding: 24,
     },
     map: {
-      flex: 1,
+      position: "absolute",
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
     },
     loadingText: {
       color: colors.textSecondary,

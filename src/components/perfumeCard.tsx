@@ -1,7 +1,11 @@
-import { View, Text, Image, TouchableOpacity, StyleSheet, Animated } from "react-native";
+import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { Perfume } from "../types";
-import { useEffect, useRef, useState } from "react";
 import { AppTheme, useAppTheme } from "../theme";
+import type { RecommendationDetails } from "../utils/recommendationScoring";
+import { BottleImage } from "./BottleImage";
+import { RecommendationReasons } from "./RecommendationReasons";
+import { uniquePerfumeNotes } from "../utils/perfumeNotes";
 
 interface Props {
   perfume: Perfume;
@@ -11,273 +15,87 @@ interface Props {
   index?: number;
   rating?: { average: number; count: number };
   isInCollection?: boolean;
+  recommendation?: RecommendationDetails;
 }
 
-export const PerfumeCard = ({
-  perfume,
-  onPress,
-  isFavorite = false,
-  onToggleFavorite,
-  index = 0,
-  rating,
-  isInCollection = false,
-}: Props) => {
-  const colors = useAppTheme();
-  const styles = makeStyles(colors);
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const slideAnim = useRef(new Animated.Value(50)).current;
-  const [imageError, setImageError] = useState(false);
-
-  const intensityConfig: Record<string, { color: string; dot: string }> = {
-    "légère": { color: colors.intensityLightBg, dot: colors.intensityLightDot },
-    "modérée": { color: colors.intensityMediumBg, dot: colors.intensityMediumDot },
-    "intense": { color: colors.intensityStrongBg, dot: colors.intensityStrongDot },
-  };
-
-  const intensity = intensityConfig[perfume.intensity] ?? {
-    color: colors.surfaceLight,
-    dot: colors.gold,
-  };
-
-  useEffect(() => {
-    Animated.parallel([
-      Animated.timing(fadeAnim, {
-        toValue: 1,
-        duration: 400,
-        delay: index * 100,
-        useNativeDriver: true,
-      }),
-      Animated.timing(slideAnim, {
-        toValue: 0,
-        duration: 400,
-        delay: index * 100,
-        useNativeDriver: true,
-      }),
-    ]).start();
-  }, []);
-
+export function PerfumeCard({
+  perfume, onPress, isFavorite = false, onToggleFavorite, rating, isInCollection = false, recommendation,
+}: Props) {
+  const c = useAppTheme();
+  const styles = makeStyles(c);
+  const notes = uniquePerfumeNotes(perfume.notes);
+  const intensityDot = {
+    "légère": c.intensityLightDot, "modérée": c.intensityMediumDot, "intense": c.intensityStrongDot,
+  }[perfume.intensity] ?? c.gold;
   return (
-    <Animated.View style={{ opacity: fadeAnim, transform: [{ translateX: slideAnim }] }}>
-      <TouchableOpacity
-        style={[styles.card, isInCollection && styles.cardCollection]}
-        onPress={() => onPress(perfume)}
-        activeOpacity={0.8}
-      >
-        <View style={styles.imageContainer}>
-          <Image
-            source={
-              imageError || !perfume.image_url
-                ? require("../../assets/adaptative_logo.png")
-                : { uri: perfume.image_url }
-            }
-            style={styles.image}
-            resizeMode="contain"
-            onError={() => setImageError(true)}
-          />
-          {/* Badge collection sur l'image */}
-          {isInCollection && (
-            <View style={styles.collectionBadge}>
-              <Text style={styles.collectionBadgeText}>💎</Text>
-            </View>
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Voir ${perfume.name}`} style={styles.card} onPress={() => onPress(perfume)} activeOpacity={0.85}>
+      <View style={styles.imageContainer}>
+        <BottleImage uri={perfume.image_url} label={perfume.name} style={styles.image} />
+        {isInCollection && <View style={styles.collectionBadge}><Ionicons name="checkmark" size={14} color={c.goldText} /></View>}
+      </View>
+      <View style={styles.content}>
+        <View style={styles.header}>
+          <View style={styles.title}>
+            <Text style={styles.brand} numberOfLines={1}>{perfume.brand}</Text>
+            <Text style={styles.name} numberOfLines={2}>{perfume.name}</Text>
+          </View>
+          {onToggleFavorite && (
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={isFavorite ? "Retirer des favoris" : "Ajouter aux favoris"} accessibilityState={{ selected: isFavorite }}
+              style={styles.favorite} onPress={event => { event.stopPropagation(); onToggleFavorite(perfume.id); }} hitSlop={6}>
+              <Ionicons name={isFavorite ? "heart" : "heart-outline"} size={21} color={isFavorite ? c.goldText : c.textMuted} />
+            </TouchableOpacity>
           )}
         </View>
 
-        <View style={styles.content}>
-          <View style={styles.header}>
-            <View style={styles.titleBlock}>
-              <Text style={styles.name} numberOfLines={1}>{perfume.name}</Text>
-              <Text style={styles.brand}>{perfume.brand}</Text>
-              {rating && rating.count > 0 && (
-                <Text style={styles.rating}>⭐ {rating.average.toFixed(1)} ({rating.count})</Text>
-              )}
-            </View>
-            <View style={styles.actions}>
-              <View style={[styles.badge, { backgroundColor: intensity.color }]}>
-                <View style={[styles.dot, { backgroundColor: intensity.dot }]} />
-                <Text style={styles.badgeText}>{perfume.intensity}</Text>
-              </View>
-              {onToggleFavorite && (
-                <TouchableOpacity
-                  style={styles.heartButton}
-                  onPress={() => onToggleFavorite(perfume.id)}
-                >
-                  <Text style={styles.heart}>{isFavorite ? "❤️" : "🤍"}</Text>
-                </TouchableOpacity>
-              )}
-            </View>
+        <View style={styles.meta}>
+          {recommendation && <View style={styles.scorePill}>
+            <Text style={styles.score}>{recommendation.weatherScore}/100 <Text style={styles.scoreCaption}>météo</Text></Text>
+          </View>}
+          <View style={styles.intensity}>
+            <View style={[styles.dot, { backgroundColor: intensityDot }]} />
+            <Text style={styles.intensityText}>{perfume.intensity}</Text>
           </View>
-
-          <Text style={styles.description} numberOfLines={2}>
-            {perfume.description}
-          </Text>
-
-          <View style={styles.footer}>
-            <View style={styles.notesRow}>
-              {perfume.notes.slice(0, 3).map((note) => (
-                <View key={note} style={styles.noteTag}>
-                  <Text style={styles.noteText}>{note}</Text>
-                </View>
-              ))}
-              {perfume.notes.length > 3 && (
-                <Text style={styles.moreNotes}>+{perfume.notes.length - 3}</Text>
-              )}
-            </View>
-
-            {/* Label collection en bas de carte */}
-            {isInCollection && (
-              <Text style={styles.collectionLabel}>Dans ma collection</Text>
-            )}
-          </View>
+          {!!rating && rating.count > 0 && <Text style={styles.rating}>★ {rating.average.toFixed(1)} ({rating.count})</Text>}
         </View>
-      </TouchableOpacity>
-    </Animated.View>
-  );
-};
 
-const makeStyles = (colors: AppTheme) =>
-  StyleSheet.create({
-    card: {
-      backgroundColor: colors.surface,
-      borderRadius: 16,
-      marginBottom: 12,
-      flexDirection: "row",
-      overflow: "hidden",
-      borderWidth: 1,
-      borderColor: colors.gold15,
-      minHeight: 120,
-    },
-    // Bordure dorée plus marquée pour les parfums de la collection
-    cardCollection: {
-      borderColor: colors.gold,
-      borderWidth: 1.5,
-    },
-    imageContainer: {
-      width: 120,
-      height: 120,
-      backgroundColor: colors.white,
-      justifyContent: "center",
-      alignItems: "center",
-      position: "relative",
-    },
-    image: {
-      width: 110,
-      height: 110,
-      resizeMode: "contain",
-    },
-    // Badge 💎 en haut à gauche de l'image
-    collectionBadge: {
-      position: "absolute",
-      top: 6,
-      left: 6,
-      width: 24,
-      height: 24,
-      borderRadius: 12,
-      backgroundColor: colors.surface,
-      justifyContent: "center",
-      alignItems: "center",
-      borderWidth: 1,
-      borderColor: colors.gold30,
-    },
-    collectionBadgeText: {
-      fontSize: 12,
-    },
-    content: {
-      flex: 1,
-      padding: 12,
-      justifyContent: "space-between",
-    },
-    header: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      alignItems: "flex-start",
-    },
-    titleBlock: {
-      flex: 1,
-      marginRight: 8,
-    },
-    name: {
-      fontSize: 15,
-      fontWeight: "bold",
-      color: colors.text,
-    },
-    brand: {
-      fontSize: 12,
-      color: colors.gold,
-      marginTop: 2,
-    },
-    actions: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 6,
-    },
-    badge: {
-      flexDirection: "row",
-      alignItems: "center",
-      paddingHorizontal: 8,
-      paddingVertical: 3,
-      borderRadius: 20,
-      gap: 4,
-    },
-    dot: {
-      width: 5,
-      height: 5,
-      borderRadius: 3,
-    },
-    badgeText: {
-      fontSize: 10,
-      fontWeight: "600",
-      color: colors.text,
-    },
-    heartButton: {
-      padding: 4,
-    },
-    heart: {
-      fontSize: 16,
-    },
-    description: {
-      fontSize: 12,
-      color: colors.textSecondary,
-      lineHeight: 18,
-      marginVertical: 6,
-    },
-    footer: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-    },
-    notesRow: {
-      flexDirection: "row",
-      flexWrap: "wrap",
-      gap: 4,
-      flex: 1,
-    },
-    noteTag: {
-      backgroundColor: colors.gold10,
-      borderWidth: 1,
-      borderColor: colors.gold20,
-      paddingHorizontal: 8,
-      paddingVertical: 2,
-      borderRadius: 20,
-    },
-    noteText: {
-      fontSize: 10,
-      color: colors.textMuted,
-    },
-    moreNotes: {
-      fontSize: 10,
-      color: colors.textMuted,
-      alignSelf: "center",
-    },
-    rating: {
-      fontSize: 11,
-      color: colors.gold,
-      marginTop: 2,
-    },
-    // Label "Dans ma collection" en bas à droite
-    collectionLabel: {
-      fontSize: 10,
-      color: colors.gold,
-      fontWeight: "600",
-      marginLeft: 8,
-    },
-  });
+        {recommendation ? (
+          <RecommendationReasons key={perfume.id} reasons={recommendation.reasons} />
+        ) : (
+          <Text style={styles.description} numberOfLines={2}>{perfume.description}</Text>
+        )}
+
+        <View style={styles.notes}>
+          {notes.slice(0, 3).map(note => <Text key={note} style={styles.note} numberOfLines={1}>{note}</Text>)}
+          {notes.length > 3 && <Text style={styles.noteCount}>+{notes.length - 3}</Text>}
+        </View>
+        {isInCollection && <Text style={styles.collectionLabel}>Dans ma collection</Text>}
+      </View>
+    </TouchableOpacity>
+  );
+}
+
+const makeStyles = (c: AppTheme) => StyleSheet.create({
+  card: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 10, padding: 11, backgroundColor: c.surface, borderRadius: 19, borderColor: c.cardBorder, borderWidth: 1 },
+  imageContainer: { width: 100, height: 116, flexShrink: 0, borderRadius: 13, backgroundColor: c.white, overflow: "hidden", justifyContent: "center", alignItems: "center", position: "relative" },
+  image: { width: 92, height: 108 },
+  collectionBadge: { position: "absolute", top: 5, left: 5, width: 23, height: 23, borderRadius: 12, backgroundColor: c.surface, borderWidth: 1, borderColor: c.gold20, alignItems: "center", justifyContent: "center" },
+  content: { flex: 1, minWidth: 0, gap: 7 },
+  header: { flexDirection: "row", alignItems: "flex-start", gap: 4 },
+  title: { flex: 1, minWidth: 0, gap: 3 },
+  brand: { color: c.goldText, fontSize: 10, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.6 },
+  name: { color: c.text, fontSize: 16, fontWeight: "600", lineHeight: 20 },
+  favorite: { width: 34, height: 34, alignItems: "center", justifyContent: "center", borderRadius: 17, backgroundColor: c.surfaceLight },
+  meta: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 7 },
+  scorePill: { backgroundColor: c.gold10, paddingHorizontal: 8, paddingVertical: 5, borderRadius: 7 },
+  score: { color: c.goldText, fontSize: 12, fontWeight: "700" },
+  scoreCaption: { fontWeight: "500", fontSize: 10, color: c.textSecondary },
+  intensity: { flexDirection: "row", alignItems: "center", gap: 4 },
+  dot: { width: 6, height: 6, borderRadius: 3 },
+  intensityText: { fontSize: 11, color: c.textSecondary },
+  rating: { color: c.goldText, fontSize: 11 },
+  description: { color: c.textSecondary, fontSize: 12, lineHeight: 17 },
+  notes: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 5 },
+  note: { color: c.textSecondary, fontSize: 10, paddingHorizontal: 7, paddingVertical: 4, backgroundColor: c.surfaceLight, borderRadius: 6, maxWidth: "100%", overflow: "hidden" },
+  noteCount: { fontSize: 10, color: c.textMuted },
+  collectionLabel: { color: c.goldText, fontSize: 10, fontWeight: "600" },
+});

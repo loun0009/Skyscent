@@ -1,235 +1,91 @@
-import { WeatherData, Perfume, Season } from "../types";
+import { isDemoMode } from "../demo/mode";
+import { demoData } from "../demo/demoData";
+import type { Perfume, WeatherData } from "../types";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { supabase } from "../services/supabaseClient";
+import { rankRecommendations, type UserPreferences } from "./recommendationScoring";
 
-// ─── Constantes ───────────────────────────────────────────────
-const HISTORY_KEY = "recommendations_history";
-const MAX_HISTORY_DAYS = 7;
-const RECOMMENDATIONS_LIMIT = 15;
-const SCORE_THRESHOLD_RATIO = 0.65;
+export type { UserPreferences, RecommendedPerfume, Occasion } from "./recommendationScoring";
 
-// ─── Profil utilisateur transmis à l'algo ─────────────────────
-export interface UserPreferences {
-  gender: "masculin" | "féminin" | null;
-  preferredIntensity: "légère" | "modérée" | "intense" | null;
-  preferredSeason: Season | null;
-  collectionIds: number[]; 
+const HISTORY_PREFIX = "recommendations_history_v2";
+const HISTORY_DAYS = 7;
+
+export function localDayKey(date = new Date()): string {
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
 }
 
-// ─── Utilitaires de date ───────────────────────────────────────
-const getSeason = (temp: number): Season => {
-  if (temp <= 5) return "winter";
-  if (temp <= 14) return "autumn";
-  if (temp <= 22) return "spring";
-  return "summer";
-};
+function historyKey(userId?: string | null): string {
+  return `${HISTORY_PREFIX}_${userId ?? "guest"}`;
+}
 
-const getTodayKey = (): string => new Date().toISOString().split("T")[0];
+type History = Record<string, number[]>;
 
-const getHistoryKey = (gender?: string | null): string =>
-  `${HISTORY_KEY}_${gender ?? "all"}`;
-
-// ─── AsyncStorage ──────────────────────────────────────────────
-const loadHistory = async (
-  gender?: string | null
-): Promise<Record<string, number[]>> => {
+async function loadHistory(userId?: string | null): Promise<History> {
   try {
-    const raw = await AsyncStorage.getItem(getHistoryKey(gender));
-    return raw ? JSON.parse(raw) : {};
+    const raw = await AsyncStorage.getItem(historyKey(userId));
+    if (!raw) return {};
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+    return Object.fromEntries(Object.entries(parsed).filter(([date, ids]) =>
+      /^\d{4}-\d{2}-\d{2}$/.test(date) && Array.isArray(ids) && ids.every(Number.isFinite)
+    )) as History;
   } catch {
     return {};
   }
-};
+}
 
-const saveHistory = async (
-  ids: number[],
-  gender?: string | null
-): Promise<void> => {
-  try {
-    const history = await loadHistory(gender);
-    const today = getTodayKey();
-    history[today] = ids;
-    const keys = Object.keys(history).sort();
-    while (keys.length > MAX_HISTORY_DAYS) delete history[keys.shift()!];
-    await AsyncStorage.setItem(getHistoryKey(gender), JSON.stringify(history));
-  } catch {
-    // silencieux
-  }
-};
-
-const getTodayShownIds = async (
-  gender?: string | null
-): Promise<number[] | null> => {
-  const history = await loadHistory(gender);
-  return history[getTodayKey()] || null;
-};
-
-const getRecentlyShownIds = async (
-  gender?: string | null
-): Promise<Set<number>> => {
-  const history = await loadHistory(gender);
-  const today = getTodayKey();
-  const ids = new Set<number>();
-  Object.entries(history).forEach(([date, perfumeIds]) => {
-    if (date !== today) perfumeIds.forEach((id) => ids.add(id));
-  });
-  return ids;
-};
-
-// ─── Historique Supabase ───────────────────────────────────────
-const getRecentlyWornIds = async (): Promise<Set<number>> => {
+async function getRecentlyWornIds(userId?: string | null): Promise<Set<number>> {
+  if (!userId) return new Set();
   try {
     const since = new Date();
-    since.setDate(since.getDate() - 7);
-    const { data } = await supabase
+    since.setDate(since.getDate() - HISTORY_DAYS);
+    const { data, error } = await supabase
       .from("perfume_history")
       .select("perfume_id")
+      .eq("user_id", userId)
       .gte("worn_at", since.toISOString());
-    return new Set((data ?? []).map((e) => e.perfume_id));
+    if (error) return new Set();
+    return new Set((data ?? []).map((entry) => entry.perfume_id));
   } catch {
     return new Set();
   }
-};
+}
 
-// ─── Shuffle ──────────────────────────────────────────────────
-const shuffleArray = <T>(items: T[]): T[] => {
-  const shuffled = [...items];
-  for (let i = shuffled.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-  }
-  return shuffled;
-};
-
-// ─── Scoring ──────────────────────────────────────────────────
-//
-//  Météo           : temp plage (+3), temp proche (+1), saison (+2), condition (+1)
-//  Préférences     : intensité (+2), saison préférée (+2)
-//  Collection      : dans ma collection (+2)
-//  Pénalités       : porté récemment (-2)
-//  Score max théorique : 12
-//
-const scorePerfumes = (
+export async function getDailyRecommendations(
   weather: WeatherData,
   perfumes: Perfume[],
   prefs: UserPreferences,
-  recentlyWornIds: Set<number>
-): { perfume: Perfume; score: number }[] => {
-  const weatherSeason = getSeason(weather.temperature);
-  const condition = weather.condition.toLowerCase();
-  const collectionSet = new Set(prefs.collectionIds);
-
-  return perfumes.map((perfume) => {
-    let score = 0;
-
-    // ── Météo ──────────────────────────────────────────────────
-    if (
-      weather.temperature >= perfume.temp_min &&
-      weather.temperature <= perfume.temp_max
-    ) {
-      score += 3;
-    } else {
-      const delta = Math.min(
-        Math.abs(weather.temperature - perfume.temp_min),
-        Math.abs(weather.temperature - perfume.temp_max)
-      );
-      if (delta <= 3) score += 1;
-    }
-
-    if (Array.isArray(perfume.season) && perfume.season.includes(weatherSeason)) {
-      score += 2;
-    }
-
-    if (
-      Array.isArray(perfume.weatherConditions) &&
-      perfume.weatherConditions.includes(condition)
-    ) {
-      score += 1;
-    }
-
-    // ── Préférences utilisateur ────────────────────────────────
-    if (prefs.preferredIntensity && perfume.intensity === prefs.preferredIntensity) {
-      score += 2;
-    }
-
-    if (
-      prefs.preferredSeason &&
-      prefs.preferredSeason === weatherSeason &&
-      Array.isArray(perfume.season) &&
-      perfume.season.includes(prefs.preferredSeason)
-    ) {
-      score += 2;
-    }
-
-    // ── Collection (+2) ────────────────────────────────────────
-    // Un parfum que l'utilisateur possède et qui est adapté
-    // à la météo remonte naturellement en tête
-    if (collectionSet.has(perfume.id)) {
-      score += 2;
-    }
-
-    // ── Pénalités ──────────────────────────────────────────────
-    if (recentlyWornIds.has(perfume.id)) {
-      score -= 2;
-    }
-
-    return { perfume, score };
-  });
-};
-
-// ─── Sélection par seuil relatif ──────────────────────────────
-const pickByThreshold = <T extends { score: number }>(
-  items: T[],
-  limit: number
-): T[] => {
-  if (items.length === 0) return [];
-  const maxScore = Math.max(...items.map((i) => i.score));
-  const threshold = maxScore * SCORE_THRESHOLD_RATIO;
-  return shuffleArray(items.filter((i) => i.score >= threshold)).slice(0, limit);
-};
-
-// ─── Export principal ──────────────────────────────────────────
-export const getDailyRecommendations = async (
-  weather: WeatherData,
-  perfumes: Perfume[],
-  prefs: UserPreferences
-): Promise<Perfume[]> => {
-
-  // 1. Filtrer par genre
-  const genderFiltered = prefs.gender
-    ? perfumes.filter((p) => p.gender === prefs.gender || p.gender === "mixte")
-    : perfumes;
-
-  // 2. Recommandations du jour déjà calculées → les retourner
-  const todayIds = await getTodayShownIds(prefs.gender);
-  if (todayIds && todayIds.length > 0) {
-    const todayPerfumes = todayIds
-      .map((id) => genderFiltered.find((p) => p.id === id))
-      .filter(Boolean) as Perfume[];
-    if (todayPerfumes.length > 0) return todayPerfumes;
+) {
+  const now = new Date();
+  const day = localDayKey(now);
+  if (isDemoMode) {
+    const recent = now.getTime() - HISTORY_DAYS * 86400_000;
+    const worn = new Set(demoData.history().filter(entry => new Date(entry.worn_at).getTime() >= recent).map(entry => entry.perfume_id));
+    return rankRecommendations(weather, perfumes, prefs, worn, new Set(), day + ":demo");
   }
-
-  // 3. Charger les historiques en parallèle
-  const [recentlyWornIds, recentlyShownIds] = await Promise.all([
-    getRecentlyWornIds(),
-    getRecentlyShownIds(prefs.gender),
+  const since = new Date(now);
+  since.setDate(since.getDate() - HISTORY_DAYS);
+  const earliest = localDayKey(since);
+  const [history, worn] = await Promise.all([
+    loadHistory(prefs.userId),
+    getRecentlyWornIds(prefs.userId),
   ]);
-
-  // 4. Scorer
-  const scored = scorePerfumes(weather, genderFiltered, prefs, recentlyWornIds)
-    .filter(({ score }) => score > 0);
-
-  // 5. Prioriser les parfums non montrés récemment
-  const fresh = scored.filter(({ perfume }) => !recentlyShownIds.has(perfume.id));
-  const seen = scored.filter(({ perfume }) => recentlyShownIds.has(perfume.id));
-  const pool = fresh.length >= 5 ? fresh : [...fresh, ...seen];
-
-  // 6. Sélectionner par seuil
-  const recommendations = pickByThreshold(pool, RECOMMENDATIONS_LIMIT)
-    .map(({ perfume }) => perfume);
-
-  // 7. Sauvegarder pour la journée
-  await saveHistory(recommendations.map((p) => p.id), prefs.gender);
-
+  const shown = new Set(
+    Object.entries(history).filter(([date]) => date >= earliest && date < day).flatMap(([, ids]) => ids),
+  );
+  // Recompute for every input; the history only helps diversify recommendations across days.
+  const recommendations = rankRecommendations(weather, perfumes, prefs, worn, shown, `${day}:${prefs.userId ?? "guest"}`);
+  if (recommendations.length > 0) {
+    try {
+      const current = await loadHistory(prefs.userId);
+      const recent = Object.fromEntries(Object.entries(current).filter(([date]) => date >= earliest && date <= day));
+      recent[day] = recommendations.map(perfume => perfume.id);
+      await AsyncStorage.setItem(historyKey(prefs.userId), JSON.stringify(recent));
+    } catch {
+      // Storage failure must not prevent recommendations.
+    }
+  }
   return recommendations;
-};
+}

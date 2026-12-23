@@ -34,7 +34,7 @@ const makeStyles = (colors: AppTheme) => StyleSheet.create({
   emoji: { fontSize: 48, marginBottom: 16 },
   message: {
     fontSize: 16,
-    color: colors.textDim,
+    color: colors.textSecondary,
     textAlign: "center",
     lineHeight: 24,
     marginBottom: 24,
@@ -42,13 +42,13 @@ const makeStyles = (colors: AppTheme) => StyleSheet.create({
 
   // Action
   button: {
-    backgroundColor: colors.primaryAction,
+    backgroundColor: colors.gold,
     paddingHorizontal: 24,
     paddingVertical: 12,
     borderRadius: 12,
   },
   buttonText: { 
-    color: colors.white, 
+    color: colors.black,
     fontWeight: "600", 
     fontSize: 15 
 },

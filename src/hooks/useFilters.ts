@@ -13,7 +13,7 @@ interface UseFilters {
     setIntensity: (intensity: Filters['intensity']) => void;
     setBrand: (brand: string) => void;
     resetFilters: () => void;
-    applyFilters: (perfumes: Perfume[]) => Perfume[];
+    applyFilters: <T extends Perfume>(perfumes: T[]) => T[];
     activeCount: number;
 }
 
@@ -23,7 +23,7 @@ export const useFilters = (): UseFilters => {
     const setIntensity = (intensity: Filters['intensity']) => setFilters(prev => ({ ...prev, intensity }));
     const setBrand = (brand: string) => setFilters(prev => ({ ...prev, brand }));
     const resetFilters = () => setFilters(defaultFilters);
-    const applyFilters = (perfumes: Perfume[]) => {
+    const applyFilters = <T extends Perfume>(perfumes: T[]) => {
         return perfumes.filter(perfume => {
             const genderMatch = filters.gender === 'tous' || perfume.gender === filters.gender;
             const intensityMatch = filters.intensity === 'tous' || perfume.intensity === filters.intensity;

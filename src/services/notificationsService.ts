@@ -1,8 +1,9 @@
+import { isDemoMode } from "../demo/mode";
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { Perfume } from '../types';
 
-Notifications.setNotificationHandler({
+if (!isDemoMode) Notifications.setNotificationHandler({
     handleNotification: async () => ({
         shouldShowAlert: true,
         shouldPlaySound: false,

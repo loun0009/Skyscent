@@ -1,4 +1,6 @@
-import { useState, useEffect, use } from "react";
+import { isDemoMode } from "../demo/mode";
+import { demoData } from "../demo/demoData";
+import { useState, useEffect } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { requestNotificationPermission, scheduleNotification, cancelDailyNotification, getScheduledNotifications } from "../services/notificationsService";
 import { Perfume } from "../types";
@@ -36,6 +38,12 @@ export const useNotifications = (): UseNotificationsReturn => {
     }, []);
 
     const loadSettings = async () => {
+        if (isDemoMode) {
+            setSettings(demoData.notification());
+            setIsScheduled(demoData.hasNotification());
+            setLoading(false);
+            return;
+        }
         try {
             const data = await AsyncStorage.getItem(NOTIFICATION_KEY);
             if (data) {
@@ -53,28 +61,41 @@ export const useNotifications = (): UseNotificationsReturn => {
 
     const saveSettings = async (newSettings: NotificationSettings) => {
         setSettings(newSettings);
+        if (isDemoMode) { demoData.saveNotification(newSettings); return; }
         await AsyncStorage.setItem(NOTIFICATION_KEY, JSON.stringify(newSettings));
     };
 
     const enableNotifications = async (hour: number, minute: number, perfume: Perfume) => {
+        if (isDemoMode) { demoData.scheduleNotification(); setIsScheduled(true); await saveSettings({ enabled: true, hour, minute }); return; }
         const granted = await requestNotificationPermission();
         if (!granted) {
             alert("Permission refusée pour les notifications.");
             return;
         }
-        await scheduleNotification(hour, minute, perfume);
-        await saveSettings({ enabled: true, hour, minute });
+        const notificationId = await scheduleNotification(hour, minute, perfume);
+        if (!notificationId) {
+            setIsScheduled(false);
+            throw new Error("Impossible de programmer le rappel.");
+        }
         setIsScheduled(true);
+        await saveSettings({ enabled: true, hour, minute });
     };
 
     const disableNotifications = async () => {
-        await cancelDailyNotification();
+        if (isDemoMode) demoData.cancelNotification();
+        else await cancelDailyNotification();
         await saveSettings({ ...settings, enabled: false });
         setIsScheduled(false);
     }
 
     const updateTime = async (hour: number, minute: number, perfume: Perfume) => {
-        await scheduleNotification(hour, minute, perfume);
+        if (isDemoMode) { demoData.scheduleNotification(); setIsScheduled(true); await saveSettings({ enabled: true, hour, minute }); return; }
+        const notificationId = await scheduleNotification(hour, minute, perfume);
+        if (!notificationId) {
+            setIsScheduled(false);
+            throw new Error("Impossible de modifier l'heure du rappel.");
+        }
+        setIsScheduled(true);
         await saveSettings({ ...settings, hour, minute, enabled: true });
     };
 

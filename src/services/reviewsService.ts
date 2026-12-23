@@ -1,7 +1,10 @@
+import { isDemoMode } from "../demo/mode";
+import { demoData } from "../demo/demoData";
 import { supabase } from "./supabaseClient";
 import { Review, PerfumeRating } from "../types";
 
 export const getReviewsForPerfume = async (perfumeId: number): Promise<Review[]> => {
+  if (isDemoMode) return demoData.reviews(perfumeId);
   // 1 — Récupère les avis
   const { data: reviewsData, error } = await supabase
     .from("reviews")
@@ -31,6 +34,7 @@ export const getReviewsForPerfume = async (perfumeId: number): Promise<Review[]>
 };
 
 export const getUserReview = async (perfumeId: number): Promise<Review | null> => {
+  if (isDemoMode) return demoData.userReview(perfumeId);
     const { data: {user}} = await supabase.auth.getUser();
     if (!user) return null;
 
@@ -50,6 +54,7 @@ export const getUserReview = async (perfumeId: number): Promise<Review | null> =
 };
 
 export const upsertReview = async (perfumeId: number, rating: number, comment: string | null): Promise<boolean> => {
+  if (isDemoMode) return demoData.upsertReview(perfumeId, rating, comment);
     const { data: {user}} = await supabase.auth.getUser();
     if (!user) return false;
 
@@ -67,6 +72,7 @@ export const upsertReview = async (perfumeId: number, rating: number, comment: s
 };
 
 export const deleteReview = async (perfumeId: number): Promise<boolean> => {
+  if (isDemoMode) return demoData.deleteReview(perfumeId);
     const { data: {user}} = await supabase.auth.getUser();
     if (!user) return false;
 
@@ -80,6 +86,7 @@ export const deleteReview = async (perfumeId: number): Promise<boolean> => {
 };
 
 export const getPerfumeRating = async (perfumeId: number): Promise<PerfumeRating> => {
+  if (isDemoMode) return demoData.rating(perfumeId);
     const { data, error } = await supabase
         .from("reviews")
         .select("rating")

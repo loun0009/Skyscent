@@ -1,196 +1,63 @@
-import { View, Text, StyleSheet, Animated } from "react-native";
+import { View, Text, StyleSheet } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { WeatherData } from "../types";
-import { useEffect, useRef } from "react";
 import { AppTheme, useAppTheme } from "../theme";
-import { useTheme } from "../context/ThemeContext";
 
-interface Props {
-  weather: WeatherData;
+function weatherIcon(condition: string): React.ComponentProps<typeof Ionicons>["name"] {
+  switch (condition.toLowerCase()) {
+    case "snow": return "snow-outline";
+    case "rain":
+    case "drizzle": return "rainy-outline";
+    case "thunderstorm": return "thunderstorm-outline";
+    case "clouds": return "cloud-outline";
+    case "clear": return "sunny-outline";
+    default: return "partly-sunny-outline";
+  }
 }
 
-const getWeatherBackground = (condition: string, colors: AppTheme) => {
-  switch (condition.toLowerCase()) {
-    case "snow": return colors.weatherSnow;
-    case "rain":
-    case "drizzle": return colors.weatherRain;
-    case "thunderstorm": return colors.weatherStorm;
-    case "clouds": return colors.weatherClouds;
-    case "clear": return colors.weatherClear;
-    default: return colors.weatherDefault;
-  }
-};
-
-const getWeatherEmoji = (condition: string): string => {
-  switch (condition.toLowerCase()) {
-    case "snow": return "❄️";
-    case "rain":
-    case "drizzle": return "🌧️";
-    case "thunderstorm": return "⛈️";
-    case "clouds": return "☁️";
-    case "clear": return "☀️";
-    case "mist":
-    case "fog": return "🌫️";
-    default: return "🌤️";
-  }
-};
-
-const getWeatherAppearance = (
-  condition: string,
-  colors: AppTheme,
-  isDark: boolean,
-) => {
-  const accentColor = getWeatherBackground(condition, colors);
-
-  return {
-    backgroundColor: colors.surface,
-    borderColor: accentColor,
-    titleColor: colors.text,
-    accentColor: accentColor,
-    labelColor: colors.textSecondary,
-    valueColor: colors.text,
-    dividerColor: colors.borderSubtle,
-    tempColor: accentColor,
-  };
-};
-
-export const WeatherCard = ({ weather }: Props) => {
+export function WeatherCard({ weather }: { weather: WeatherData }) {
   const colors = useAppTheme();
-  const { isDark } = useTheme();
-  const appearance = getWeatherAppearance(weather.condition, colors, isDark);
-  const styles = makeStyles(colors, appearance);
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const pulseAnim = useRef(new Animated.Value(1)).current;
-  const slideAnim = useRef(new Animated.Value(30)).current;
-
-  useEffect(() => {
-    Animated.parallel([
-      Animated.timing(fadeAnim, { toValue: 1, duration: 600, useNativeDriver: true }),
-      Animated.timing(slideAnim, { toValue: 0, duration: 600, useNativeDriver: true }),
-    ]).start();
-
-    Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulseAnim, { toValue: 1.1, duration: 2000, useNativeDriver: true }),
-        Animated.timing(pulseAnim, { toValue: 1, duration: 2000, useNativeDriver: true }),
-      ])
-    ).start();
-  }, []);
-
+  const styles = makeStyles(colors);
   return (
-    <Animated.View
-      style={[styles.card, { opacity: fadeAnim, transform: [{ translateY: slideAnim }] }]}
-    >
-      {/* En-tête météo */}
-      <View style={styles.topRow}>
-        <View>
-          <Text style={styles.city}>{weather.city}</Text>
+    <View style={styles.card}>
+      <View style={styles.main}>
+        <View style={styles.cityBlock}>
+          <View style={styles.location}>
+            <Ionicons name="location-outline" color={colors.goldText} size={15} />
+            <Text style={styles.city} numberOfLines={1}>{weather.city}</Text>
+          </View>
           <Text style={styles.description}>{weather.description}</Text>
         </View>
-        <Animated.Text
-          style={[styles.weatherEmoji, { transform: [{ scale: pulseAnim }] }]}
-        >
-          {getWeatherEmoji(weather.condition)}
-        </Animated.Text>
-      </View>
-
-      <Text style={styles.temp}>{weather.temperature}°</Text>
-
-      <View style={styles.divider} />
-
-      {/* Détails météo */}
-      <View style={styles.bottomRow}>
-        <View style={styles.detailItem}>
-          <Text style={styles.detailLabel}>Ressenti</Text>
-          <Text style={styles.detailValue}>{weather.feelsLike}°C</Text>
-        </View>
-        <View style={styles.detailDivider} />
-        <View style={styles.detailItem}>
-          <Text style={styles.detailLabel}>Humidité</Text>
-          <Text style={styles.detailValue}>{weather.humidity}%</Text>
-        </View>
-        <View style={styles.detailDivider} />
-        <View style={styles.detailItem}>
-          <Text style={styles.detailLabel}>Condition</Text>
-          <Text style={styles.detailValue}>{weather.condition}</Text>
+        <View style={styles.reading}>
+          <Ionicons name={weatherIcon(weather.condition)} size={30} color={colors.goldText} />
+          <Text style={styles.temp}>{weather.temperature}°</Text>
         </View>
       </View>
-    </Animated.View>
+      <View style={styles.details}>
+        <View style={styles.detail}>
+          <Ionicons name="thermometer-outline" size={14} color={colors.textMuted} />
+          <Text style={styles.detailText}>Ressenti <Text style={styles.value}>{weather.feelsLike}°</Text></Text>
+        </View>
+        <View style={styles.detail}>
+          <Ionicons name="water-outline" size={14} color={colors.textMuted} />
+          <Text style={styles.detailText}>Humidité <Text style={styles.value}>{weather.humidity}%</Text></Text>
+        </View>
+      </View>
+    </View>
   );
-};
+}
 
-const makeStyles = (
-  colors: AppTheme,
-  appearance: ReturnType<typeof getWeatherAppearance>,
-) =>
-  StyleSheet.create({
-    // Carte météo
-    card: {
-      borderRadius: 24,
-      padding: 16,
-      marginBottom: 16,
-      backgroundColor: appearance.backgroundColor,
-      borderWidth: 2,
-      borderColor: appearance.borderColor,
-    },
-    topRow: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      alignItems: "flex-start",
-    },
-    city: {
-      fontSize: 26,
-      fontWeight: "bold",
-      color: appearance.titleColor,
-    },
-    description: {
-      fontSize: 14,
-      color: appearance.accentColor,
-      textTransform: "capitalize",
-      marginTop: 4,
-    },
-    weatherEmoji: {
-      fontSize: 48,
-    },
-
-    // Température
-    temp: {
-      fontSize: 80,
-      fontWeight: "bold",
-      color: appearance.tempColor,
-      marginVertical: 8,
-      letterSpacing: -2,
-    },
-    divider: {
-      height: 1,
-      backgroundColor: appearance.dividerColor,
-      marginVertical: 12,
-    },
-
-    // Détails météo
-    bottomRow: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      alignItems: "center",
-    },
-    detailItem: {
-      flex: 1,
-      alignItems: "center",
-    },
-    detailLabel: {
-      fontSize: 11,
-      color: appearance.labelColor,
-      marginBottom: 4,
-      textTransform: "uppercase",
-      letterSpacing: 0.5,
-    },
-    detailValue: {
-      fontSize: 14,
-      fontWeight: "600",
-      color: appearance.valueColor,
-    },
-    detailDivider: {
-      width: 1,
-      height: 30,
-      backgroundColor: appearance.dividerColor,
-    },
-  });
+const makeStyles = (colors: AppTheme) => StyleSheet.create({
+  card: { backgroundColor: colors.surface, borderRadius: 22, borderWidth: 1, borderColor: colors.cardBorder, padding: 18, gap: 13 },
+  main: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
+  cityBlock: { flex: 1, gap: 5 },
+  location: { flexDirection: "row", gap: 5, alignItems: "center" },
+  city: { color: colors.text, fontSize: 16, fontWeight: "700", flexShrink: 1 },
+  description: { color: colors.textSecondary, fontSize: 13, textTransform: "capitalize" },
+  reading: { flexDirection: "row", gap: 9, alignItems: "center" },
+  temp: { color: colors.text, fontSize: 36, fontWeight: "400", letterSpacing: -1 },
+  details: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: 10, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.cardBorder },
+  detail: { flexDirection: "row", alignItems: "center", gap: 5 },
+  detailText: { color: colors.textSecondary, fontSize: 12 },
+  value: { color: colors.text, fontWeight: "700" },
+});

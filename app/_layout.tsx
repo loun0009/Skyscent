@@ -11,9 +11,8 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
   const { user, loading } = useAuth();
   const segments = useSegments();
 
-  if (loading) return null;
-
   const inAuthScreen = segments[0] === "auth";
+  if (loading) return inAuthScreen ? <>{children}</> : null;
 
   if (!user && !inAuthScreen) {
     return <Redirect href="/auth" />;
@@ -47,19 +46,28 @@ function AppNavigator() {
   );
 }
 
+function UserDataProviders() {
+  const { user } = useAuth();
+  // Private providers must not mount on the login screen or while restoring a session.
+  if (!user) return <AppNavigator />;
+  return (
+    <FavoritesProvider key={user.id}>
+      <HistoryProvider>
+        <ReviewsProvider>
+          <CollectionProvider>
+            <AppNavigator />
+          </CollectionProvider>
+        </ReviewsProvider>
+      </HistoryProvider>
+    </FavoritesProvider>
+  );
+}
+
 export default function RootLayout() {
   return (
     <ThemeProvider>
       <AuthProvider>
-        <FavoritesProvider>
-          <HistoryProvider>
-            <ReviewsProvider>
-              <CollectionProvider>
-                <AppNavigator />
-              </CollectionProvider>
-            </ReviewsProvider>
-          </HistoryProvider>
-        </FavoritesProvider>
+        <UserDataProviders />
       </AuthProvider>
     </ThemeProvider>
   );

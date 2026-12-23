@@ -17,7 +17,7 @@ export interface Perfume {
     season: Season[];
     temp_min: number;
     temp_max: number;
-    weatherConditions: string[];
+    weather_conditions: string[];
     notes: string[];
     intensity: 'légère' | 'modérée' | 'intense';
     gender: "masculin" | "féminin" | "mixte";
