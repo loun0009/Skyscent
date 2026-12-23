@@ -1,3 +1,5 @@
+import { isDemoMode } from "../demo/mode";
+import { demoWeather } from "../demo/demoData";
 import { useEffect, useSyncExternalStore } from "react";
 import * as Location from "expo-location";
 import { AppState } from "react-native";
@@ -55,6 +57,10 @@ export function createWeatherStore() {
         const data = await fetchWeather(city.latitude, city.longitude);
         if (isCurrent()) publishWeather(source, { ...data, city: weatherCityLabel(city) });
       } else {
+        if (isDemoMode) {
+          if (isCurrent()) publishWeather(source, demoWeather());
+          return;
+        }
         const permission = await Location.requestForegroundPermissionsAsync();
         if (!isCurrent()) return;
         if (permission.status !== "granted") {

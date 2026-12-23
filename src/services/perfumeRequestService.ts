@@ -1,3 +1,5 @@
+import { isDemoMode } from "../demo/mode";
+import { demoData } from "../demo/demoData";
 import { getCurrentUserId } from "./currentSession";
 import { supabase } from "./supabaseClient";
 
@@ -34,6 +36,8 @@ export function preparePerfumeRequest(input: PerfumeRequestInput) {
 export async function submitPerfumeRequest(input: PerfumeRequestInput): Promise<PerfumeRequestResult> {
   const prepared = preparePerfumeRequest(input);
   if ("error" in prepared && prepared.error) return { status: "invalid", message: prepared.error };
+
+  if (isDemoMode) return { status: demoData.request(prepared.data!.name, prepared.data!.brand) };
 
   try {
     const userId = await getCurrentUserId();

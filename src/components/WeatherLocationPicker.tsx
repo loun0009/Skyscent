@@ -1,3 +1,4 @@
+import { isDemoMode } from "../demo/mode";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Keyboard, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -87,7 +88,7 @@ export function WeatherLocationPicker({ source, weatherLoading, weatherError, on
       <View style={styles.header}>
         <View style={styles.labelBlock}>
           <Text style={styles.label}>MÉTÉO DE RÉFÉRENCE</Text>
-          <Text style={styles.source}>{source.type === "city" ? weatherCityLabel(source.city) : "Ma position (GPS)"}</Text>
+          <Text style={styles.source}>{source.type === "city" ? weatherCityLabel(source.city) : isDemoMode ? "Paris (position fictive)" : "Ma position (GPS)"}</Text>
         </View>
         <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: open }}
           accessibilityLabel="Choisir une ville" onPress={toggle} style={styles.button}>
@@ -131,7 +132,7 @@ export function WeatherLocationPicker({ source, weatherLoading, weatherError, on
       {(source.type === "city" || !!weatherError || open) && (
         <TouchableOpacity accessibilityRole="button" onPress={switchToGPS} style={styles.gpsButton}>
           <Ionicons name="navigate-outline" color={colors.goldText} size={16} />
-          <Text style={styles.buttonText}>Utiliser le GPS</Text>
+          <Text style={styles.buttonText}>{isDemoMode ? "Revenir à Paris (démo)" : "Utiliser le GPS"}</Text>
         </TouchableOpacity>
       )}
     </View>

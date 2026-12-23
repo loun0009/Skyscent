@@ -1,3 +1,4 @@
+import { isDemoMode } from "../../src/demo/mode";
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, TextInput, Modal, ScrollView, ActivityIndicator, Platform } from "react-native";
 import { useState, useMemo } from "react";
 import { useRouter } from "expo-router";
@@ -299,7 +300,7 @@ export default function CatalogScreen() {
           <>
             {/* Header */}
             <View style={styles.header}>
-              <View><Text style={styles.catalogEyebrow}>LA COLLECTION</Text><Text style={styles.headline}>Le catalogue</Text></View>
+              <View><Text style={styles.catalogEyebrow}>{isDemoMode ? "DÉMO · ÉCHANTILLON LOCAL" : "LA COLLECTION"}</Text><Text style={styles.headline}>Le catalogue</Text></View>
               <Text style={styles.counter}>
                 {filtered.length} parfum{filtered.length > 1 ? "s" : ""}
               </Text>

@@ -1,3 +1,5 @@
+import { isDemoMode } from "../demo/mode";
+import { demoData } from "../demo/demoData";
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { AppState, Platform, Alert } from "react-native";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
@@ -28,7 +30,7 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
-export const AuthProvider = ({ children }: { children: ReactNode }) => {
+const LiveAuthProvider = ({ children }: { children: ReactNode }) => {
     const [user, setUser] = useState<User | null>(null);
     const [sessionLoading, setSessionLoading] = useState(true);
     const [busy, setBusy] = useState(false);
@@ -169,6 +171,29 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         </AuthContext.Provider>
     );
 };
+
+function DemoAuthProvider({ children }: { children: ReactNode }) {
+    const [user, setUser] = useState<User | null>(() => demoData.getUser());
+    const [error, setError] = useState<string | null>(null);
+    const signIn = async () => { setError(null); resetWeatherSession(); setUser(demoData.getUser()); return true; };
+    const signUp = async () => { setError("Aucune inscription réelle n'est envoyée en mode démo."); return false; };
+    const signOut = async () => { setUser(null); resetWeatherSession(); };
+    const updateUserProfile: AuthContextType["updateUserProfile"] = async updates => {
+        if (!user) return false;
+        setUser(demoData.updateUser(updates));
+        return true;
+    };
+    return (
+        <AuthContext.Provider value={{ user, loading: false, error, signIn, signUp, signOut,
+            clearError: () => setError(null), updateUserProfile }}>
+            {children}
+        </AuthContext.Provider>
+    );
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+    return isDemoMode ? <DemoAuthProvider>{children}</DemoAuthProvider> : <LiveAuthProvider>{children}</LiveAuthProvider>;
+}
 
 export const useAuth = (): AuthContextType => {
     const context = useContext(AuthContext);

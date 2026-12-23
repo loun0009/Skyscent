@@ -1,3 +1,4 @@
+import { isDemoMode } from "../src/demo/mode";
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform, ActivityIndicator } from "react-native";
 import { useState } from "react";
 import { useAuth } from "../src/context/AuthContext";
@@ -39,6 +40,22 @@ export default function AuthScreen() {
     setPassword("");
     setConfirmPassword("");
   };
+
+  if (isDemoMode) {
+    return (
+      <View style={styles.wrapper}>
+        <View style={styles.container}>
+          <View style={styles.header}>
+            <Text style={styles.title}>SkyScent · Démo</Text>
+            <Text style={styles.subtitle}>Compte fictif, aucun identifiant réel nécessaire. Les modifications restent en mémoire.</Text>
+          </View>
+          <TouchableOpacity style={styles.button} accessibilityRole="button" onPress={() => void signIn("", "")}>
+            <Text style={styles.buttonText}>Ouvrir le compte démo</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    );
+  }
 
   if (emailSent) {
     return (

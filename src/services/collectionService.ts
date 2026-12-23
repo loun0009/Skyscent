@@ -1,8 +1,11 @@
+import { isDemoMode } from "../demo/mode";
+import { demoData } from "../demo/demoData";
 import { supabase } from "./supabaseClient";
 import { getCurrentUserId } from "./currentSession";
 import { Perfume } from "../types";
 
 export const getCollection = async (): Promise<Perfume[]> => {
+  if (isDemoMode) return demoData.collection();
   const userId = await getCurrentUserId();
   if (!userId) return [];
   const { data, error } = await supabase
@@ -20,6 +23,7 @@ export const getCollection = async (): Promise<Perfume[]> => {
 };
 
 export const addToCollection = async (perfumeId: number): Promise<boolean> => {
+  if (isDemoMode) return demoData.addCollection(perfumeId);
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return false;
 
@@ -31,6 +35,7 @@ export const addToCollection = async (perfumeId: number): Promise<boolean> => {
 };
 
 export const removeFromCollection = async (perfumeId: number): Promise<boolean> => {
+  if (isDemoMode) return demoData.removeCollection(perfumeId);
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return false;
 
@@ -44,6 +49,7 @@ export const removeFromCollection = async (perfumeId: number): Promise<boolean> 
 };
 
 export const addManyToCollection = async (perfumeIds: number[]): Promise<boolean> => {
+  if (isDemoMode) return demoData.addManyCollection(perfumeIds);
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return false;
 

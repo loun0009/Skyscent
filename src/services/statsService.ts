@@ -1,3 +1,6 @@
+import { isDemoMode } from "../demo/mode";
+import { demoData } from "../demo/demoData";
+import type { HistoryEntry, Perfume } from "../types";
 import { supabase } from "./supabaseClient";
 
 export interface UserStats {
@@ -12,6 +15,7 @@ export interface UserStats {
 }
 
 export const getUserStats = async (): Promise<UserStats> => {
+  if (isDemoMode) return calculateUserStats(demoData.history());
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return emptyStats();
 
@@ -21,8 +25,13 @@ export const getUserStats = async (): Promise<UserStats> => {
     .eq("user_id", user.id)
     .order("worn_at", { ascending: false });
 
-  if (error || !data.length) return emptyStats();
+  if (error || !data?.length) return emptyStats();
+  return calculateUserStats(data);
+};
 
+type StatsEntry = Pick<HistoryEntry, "perfume_id" | "temperature" | "worn_at"> & { perfume?: Pick<Perfume, "name" | "brand" | "intensity"> | null };
+export function calculateUserStats(data: StatsEntry[]): UserStats {
+  if (!data.length) return emptyStats();
   const totalWorn = data.length;
 
   const uniquePerfumes = new Set(data.map((e) => e.perfume_id)).size;
@@ -79,7 +88,7 @@ export const getUserStats = async (): Promise<UserStats> => {
     ? { value: favoriteSeasonEntry[0], count: favoriteSeasonEntry[1] }
     : null;
 
-  const temps = data.filter((e) => e.temperature !== null).map((e) => e.temperature);
+  const temps = data.flatMap(e => e.temperature === null ? [] : [e.temperature]);
   const averageTemperature = temps.length
     ? Math.round(temps.reduce((a, b) => a + b, 0) / temps.length)
     : null;

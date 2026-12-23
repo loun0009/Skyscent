@@ -1,3 +1,4 @@
+import { isDemoMode } from "../../src/demo/mode";
 import { View, Text, ScrollView, StyleSheet, TouchableOpacity, Platform, ActivityIndicator, Alert } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -60,7 +61,7 @@ export default function HomeScreen() {
         <View style={styles.masthead}>
           <View style={styles.identity}>
             <Text style={styles.wordmark}>SKYSCENT</Text>
-            <Text style={styles.dateLabel}>PARFUMS & MÉTÉO</Text>
+            <Text style={styles.dateLabel}>{isDemoMode ? "MODE DÉMO · DONNÉES FICTIVES" : "PARFUMS & MÉTÉO"}</Text>
           </View>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel="Actualiser la météo" style={styles.roundButton} onPress={() => void refresh()}>
             <Ionicons name="refresh-outline" size={22} color={colors.goldText} />

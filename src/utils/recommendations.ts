@@ -1,3 +1,5 @@
+import { isDemoMode } from "../demo/mode";
+import { demoData } from "../demo/demoData";
 import type { Perfume, WeatherData } from "../types";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { supabase } from "../services/supabaseClient";
@@ -58,6 +60,11 @@ export async function getDailyRecommendations(
 ) {
   const now = new Date();
   const day = localDayKey(now);
+  if (isDemoMode) {
+    const recent = now.getTime() - HISTORY_DAYS * 86400_000;
+    const worn = new Set(demoData.history().filter(entry => new Date(entry.worn_at).getTime() >= recent).map(entry => entry.perfume_id));
+    return rankRecommendations(weather, perfumes, prefs, worn, new Set(), day + ":demo");
+  }
   const since = new Date(now);
   since.setDate(since.getDate() - HISTORY_DAYS);
   const earliest = localDayKey(since);

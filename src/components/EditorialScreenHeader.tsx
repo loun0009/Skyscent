@@ -1,3 +1,4 @@
+import { isDemoMode } from "../demo/mode";
 import type { ReactNode } from "react";
 import { Platform, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -25,7 +26,7 @@ export function EditorialScreenHeader({ eyebrow, title, subtitle, onBack, action
             <Ionicons name="chevron-back" size={23} color={colors.goldText} />
           </TouchableOpacity>
         )}
-        <Text style={[styles.eyebrow, { color: colors.goldText }]}>{eyebrow.toUpperCase()}</Text>
+        <Text style={[styles.eyebrow, { color: colors.goldText }]}>{isDemoMode ? "DÉMO · " : ""}{eyebrow.toUpperCase()}</Text>
         {action}
       </View>
       <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{title}</Text>

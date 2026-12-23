@@ -175,3 +175,23 @@ Le type `Perfume` utilise le nom PostgreSQL `weather_conditions` (snake_case) : 
 Copie `.env.example` en `.env` et renseigne tes clés. Ne commite jamais le fichier `.env`.
 
 ---
+
+## 🧪 Mode démo local (développement uniquement)
+
+Pour tester l'interface avec un compte fictif déjà renseigné, sans lire ou écrire dans Supabase, activer explicitement ce mode dans un terminal du projet :
+
+```powershell
+$env:EXPO_PUBLIC_SKYSCENT_DEMO = "1"
+npx expo start -c
+```
+
+Compte Alex Démo, **18 références issues de l'échantillon public**, favoris, collection, historique daté relativement à aujourd'hui, avis, météo simulée (Paris, Marseille, Londres, Dubaï), rappel quotidien simulé et statistiques calculées par le moteur habituel. Le catalogue et les données de compte restent en mémoire et sont réinitialisés lors d'un rechargement complet. Les modifications de favoris, collection, historique, avis, profil, demandes de parfums et rappels ne touchent jamais les données réelles. Les visuels du catalogue peuvent être téléchargés depuis leurs URLs habituelles ; en l'absence de réseau, l'image de secours s'affiche. La carte et les notifications natives sont neutralisées pour ne pas solliciter la position ni créer de rappels réels.
+
+Pour revenir au mode normal, arrêter Expo avec Ctrl+C puis :
+
+```powershell
+Remove-Item Env:EXPO_PUBLIC_SKYSCENT_DEMO
+npx expo start -c
+```
+
+Le garde `__DEV__` empêche l'activation dans un export de production, même si la variable est définie. Le mode normal requiert les clés de l'environnement et l'authentification réelle ; aucune modification de schéma ni nouvelle dépendance.

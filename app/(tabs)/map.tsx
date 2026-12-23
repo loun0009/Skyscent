@@ -1,3 +1,4 @@
+import { isDemoMode } from "../../src/demo/mode";
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator, Linking, Platform } from "react-native";
 import MapView, { Marker, Circle, PROVIDER_GOOGLE } from "react-native-maps";
 import { useState } from "react";
@@ -35,7 +36,22 @@ const getMapStyle = (colors: ReturnType<typeof useAppTheme>, isDark: boolean) =>
   ];
 };
 
+function DemoMapScreen() {
+  const colors = useAppTheme();
+  const styles = makeStyles(colors);
+  return (
+    <View style={styles.center}>
+      <Text style={styles.errorText}>Carte indisponible en mode démo local.</Text>
+      <Text style={[styles.errorText, { color: colors.textSecondary, marginTop: 10 }]}>Aucune position réelle ni requête Places n'est utilisée. Désactive le mode démo pour tester la carte.</Text>
+    </View>
+  );
+}
+
 export default function MapScreen() {
+  return isDemoMode ? <DemoMapScreen /> : <LiveMapScreen />;
+}
+
+function LiveMapScreen() {
   const { stores, loading, error, userLocation, refresh, radius, setRadius } =
     useNearbyStores();
   const [selectedStore, setSelectedStore] = useState<PerfumeStore | null>(null);

@@ -1,3 +1,5 @@
+import { isDemoMode } from "../demo/mode";
+import { demoCities, demoWeather } from "../demo/demoData";
 import type { WeatherData } from "../types";
 
 const GEOCODING_URL = "https://api.openweathermap.org/geo/1.0/direct";
@@ -24,6 +26,11 @@ function validCoordinates(latitude: unknown, longitude: unknown): boolean {
 }
 
 export async function searchWeatherCities(query: string): Promise<WeatherCity[]> {
+  if (isDemoMode) {
+    const words = query.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").split(/[ ,]+/).filter(Boolean);
+    if (query.trim().length < 2) return [];
+    return demoCities.filter(city => words.every(word => weatherCityLabel(city).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").includes(word)));
+  }
   const apiKey = process.env.EXPO_PUBLIC_WEATHER_API_KEY;
   if (!apiKey) throw new Error("Configuration météo manquante.");
   const name = query.trim();
@@ -55,6 +62,7 @@ export async function searchWeatherCities(query: string): Promise<WeatherCity[]>
 }
 
 export async function fetchWeather(lat: number, lon: number): Promise<WeatherData> {
+  if (isDemoMode) return demoWeather(lat, lon);
   const apiKey = process.env.EXPO_PUBLIC_WEATHER_API_KEY;
   const baseUrl = process.env.EXPO_PUBLIC_WEATHER_BASE_URL;
   if (!apiKey || !baseUrl) throw new Error("Configuration météo manquante.");

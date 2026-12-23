@@ -1,3 +1,4 @@
+import { isDemoMode } from "../demo/mode";
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { useColorScheme } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -18,7 +19,7 @@ const ThemeContext = createContext<ThemeContextType>({
   toggleTheme: () => {},
 });
 
-const THEME_KEY = 'user_theme_mode';
+const THEME_KEY = isDemoMode ? 'skyscent_demo_theme_mode' : 'user_theme_mode';
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const systemScheme = useColorScheme(); // 'light' | 'dark' | null

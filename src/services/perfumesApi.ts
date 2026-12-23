@@ -1,9 +1,12 @@
+import { isDemoMode } from "../demo/mode";
+import { demoData } from "../demo/demoData";
 import { supabase } from "./supabaseClient";
 import { Perfume } from "../types";
 
 const CATALOG_PAGE_SIZE = 1000;
 
 export const fetchPerfumes = async (): Promise<Perfume[]> => {
+  if (isDemoMode) return demoData.listPerfumes();
   // Supabase's Data API may cap the returned rows. Read all pages while keeping
   // the existing catalogue/recommendations API stable and deterministic.
   const perfumes: Perfume[] = [];
@@ -33,6 +36,7 @@ export const fetchPerfumes = async (): Promise<Perfume[]> => {
 };
 
 export const fetchPerfumeById = async (id: number): Promise<Perfume | null> => {
+  if (isDemoMode) return demoData.getPerfume(id);
     const { data, error } = await supabase
         .from("perfumes")
         .select("*")
